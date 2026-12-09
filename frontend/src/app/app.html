@@ -1,0 +1,24 @@
+<header>
+  <nav aria-label="Navegación principal">
+    <a
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+      >Inicio</a
+    >
+    <a routerLink="/portal" routerLinkActive="active" ariaCurrentWhenActive="page"
+      >Portal del cliente</a
+    >
+    <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Administración</a>
+  </nav>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer>
+  <img src="brand/agdi-mark.png" alt="" width="30" height="30" />
+  <span>Powered by AGDI</span>
+</footer>

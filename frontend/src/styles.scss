@@ -1,0 +1,123 @@
+:root {
+  --font-montserrat: 'Montserrat Variable', Montserrat, sans-serif;
+  --agdi-yellow: #f5dd27;
+  --agdi-light-yellow: #f8e663;
+  --agdi-gold: #c8b109;
+  --agdi-orange: #f4780b;
+  --agdi-light-orange: #f8a863;
+  --agdi-black: #000000;
+  --agdi-white: #ffffff;
+  --agdi-off-white: #fafafa;
+  --vida-green: #00e676;
+  --vida-orange: #ff3d00;
+  --vida-charcoal: #1e1e1e;
+  --vida-white: #ffffff;
+  --vida-off-white: #f5f5f5;
+
+  font-family: var(--font-montserrat);
+  color: var(--vida-charcoal);
+  background: var(--vida-white);
+}
+
+body {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.brand-page {
+  display: grid;
+  align-content: center;
+  background: var(--brand-background);
+  color: var(--brand-text);
+  border-block-start: 0.35rem solid var(--brand-accent);
+}
+
+.vida-page {
+  --brand-background: var(--vida-off-white);
+  --brand-text: var(--vida-charcoal);
+  --brand-accent: var(--vida-green);
+  --brand-on-accent: var(--vida-charcoal);
+  --brand-accent-hover: var(--vida-white);
+  --brand-logo-surface: var(--vida-white);
+}
+
+.agdi-page {
+  --brand-background: var(--agdi-black);
+  --brand-text: var(--agdi-white);
+  --brand-accent: var(--agdi-yellow);
+  --brand-on-accent: var(--agdi-black);
+  --brand-accent-hover: var(--agdi-light-yellow);
+  --brand-logo-surface: var(--agdi-white);
+}
+
+.brand-content {
+  box-sizing: border-box;
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 8vw, 6rem) clamp(1rem, 4vw, 3rem);
+
+  h1 {
+    margin-block: 1.5rem 0.75rem;
+    font-size: clamp(2rem, 7vw, 4rem);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  p {
+    max-width: 55ch;
+    line-height: 1.6;
+  }
+}
+
+.brand-logo {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, 15rem);
+  height: auto;
+  border-radius: 0.75rem;
+  background: var(--brand-logo-surface);
+  padding: 0.65rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.action {
+  display: inline-block;
+  border: 2px solid var(--brand-accent);
+  border-radius: 2rem;
+  padding: 0.7rem 1.2rem;
+  background: var(--brand-accent);
+  color: var(--brand-on-accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--brand-accent-hover);
+    background: var(--brand-accent-hover);
+    color: var(--brand-on-accent);
+  }
+
+  &:focus-visible {
+    outline-color: var(--brand-text);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  &.secondary {
+    background: transparent;
+    color: var(--brand-text);
+  }
+}

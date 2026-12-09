@@ -1,0 +1,22 @@
+# Java y Maven
+*.class
+*.log
+/backend/target/
+/backend/.m2/
+.classpath
+.project
+.settings/
+
+# Node y Angular
+node_modules/
+/frontend/.angular/
+/frontend/dist/
+/frontend/out-tsc/
+/frontend/coverage/
+npm-debug.log*
+
+# Editor y sistema operativo
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
