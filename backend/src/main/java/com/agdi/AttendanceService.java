@@ -30,6 +30,11 @@ class AttendanceService {
         this.clock = clock;
     }
 
+    AttendanceDtos.Shift latest(Long staffId) {
+        return attendance.findFirstByStaffIdOrderByCheckedInAtDescIdDesc(staffId)
+                .map(AttendanceDtos.Shift::of).orElse(null);
+    }
+
     @Transactional
     AttendanceDtos.Shift checkIn(Long staffId) {
         Account staff = lockStaff(staffId);

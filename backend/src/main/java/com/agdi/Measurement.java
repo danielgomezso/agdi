@@ -22,5 +22,7 @@ class Measurement extends GeneratedEntity {
 
     BigDecimal muscleMassKg;
 
+    BigDecimal musclePercent;
+
     BigDecimal waistCm;
 }

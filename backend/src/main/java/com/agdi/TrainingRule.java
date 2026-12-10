@@ -13,4 +13,8 @@ class TrainingRule extends GeneratedEntity {
     String instructions;
 
     short displayOrder;
+
+    Integer setRestSeconds;
+
+    Integer exerciseRestSeconds;
 }

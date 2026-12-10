@@ -1,0 +1,50 @@
+.staff-attendance,
+.staff-settings,
+.staff-roster {
+  margin-block-end: 1rem;
+}
+
+.staff-attendance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.staff-settings summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.staff-settings form,
+.catalog-form {
+  margin-block: 1rem;
+}
+
+.staff-clients {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-client {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  justify-items: start;
+  text-align: left;
+}
+
+.staff-client[aria-pressed='true'],
+.staff-days button[aria-pressed='true'] {
+  color: var(--agdi-black);
+  background: var(--agdi-yellow);
+  border-color: var(--agdi-gold);
+}
+
+.meal-schedule {
+  white-space: pre-wrap;
+}

@@ -19,6 +19,12 @@ class AttendanceController {
         this.attendance = attendance;
     }
 
+    @GetMapping("/api/attendance/latest")
+    @PreAuthorize("hasAnyRole('TRAINER', 'NUTRITIONIST')")
+    AttendanceDtos.Shift latest(@AuthenticationPrincipal Actor actor) {
+        return attendance.latest(actor.id());
+    }
+
     @PostMapping("/api/attendance/check-in")
     @PreAuthorize("hasAnyRole('TRAINER', 'NUTRITIONIST')")
     @ResponseStatus(HttpStatus.CREATED)

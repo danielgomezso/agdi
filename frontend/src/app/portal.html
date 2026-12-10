@@ -309,7 +309,13 @@
                 @for (rule of rules(); track rule.code) {
                   <li>
                     <strong>{{ rule.title }}</strong>
-                    <p>{{ rule.instructions }}</p>
+                    <p class="training-instructions">{{ rule.instructions }}</p>
+                    @if (rule.setRestSeconds != null && rule.exerciseRestSeconds != null) {
+                      <p>
+                        {{ rule.setRestSeconds }} s entre series · {{ rule.exerciseRestSeconds }} s
+                        entre ejercicios
+                      </p>
+                    }
                   </li>
                 }
               </ul>
@@ -340,12 +346,16 @@
             <h2 id="nutrition-title">Mi nutrición</h2>
             @for (plan of nutrition; track plan.id) {
               <h3>{{ plan.title }}</h3>
+              @if (plan.mealSchedule) {
+                <h4>Comidas por tiempo</h4>
+                <p class="nutrition-text">{{ plan.mealSchedule }}</p>
+              }
               <p class="nutrition-text">{{ plan.guidance }}</p>
-              <h4>Alimentos permitidos</h4>
+              <h4>Alimentos recomendados</h4>
               <p class="nutrition-text">
                 {{ plan.allowedFoods || 'Tu plan aún no incluye esta lista.' }}
               </p>
-              <h4>Alimentos restringidos</h4>
+              <h4>Alimentos a evitar</h4>
               <p class="nutrition-text">
                 {{ plan.restrictedFoods || 'Tu plan aún no incluye esta lista.' }}
               </p>

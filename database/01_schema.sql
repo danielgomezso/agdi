@@ -72,6 +72,7 @@ CREATE TABLE anthropometric_history (
     height_cm DECIMAL(5, 2) NOT NULL CHECK (height_cm > 0),
     body_fat_percent DECIMAL(5, 2) CHECK (body_fat_percent BETWEEN 0 AND 100),
     muscle_mass_kg DECIMAL(6, 2) CHECK (muscle_mass_kg > 0 AND muscle_mass_kg <= weight_kg),
+    muscle_percent DECIMAL(5, 2) CHECK (muscle_percent BETWEEN 0 AND 100),
     waist_cm DECIMAL(5, 2) CHECK (waist_cm > 0),
     FOREIGN KEY (client_id) REFERENCES client_profiles (user_id),
     FOREIGN KEY (recorded_by_id) REFERENCES users (id)
@@ -169,7 +170,9 @@ CREATE TABLE training_rules (
     code VARCHAR(50) NOT NULL UNIQUE,
     title VARCHAR(120) NOT NULL,
     instructions VARCHAR(1000) NOT NULL,
-    display_order SMALLINT NOT NULL UNIQUE CHECK (display_order > 0)
+    display_order SMALLINT NOT NULL UNIQUE CHECK (display_order > 0),
+    set_rest_seconds INTEGER CHECK (set_rest_seconds >= 0),
+    exercise_rest_seconds INTEGER CHECK (exercise_rest_seconds >= 0)
 );
 
 CREATE TABLE nutrition_plans (
@@ -178,6 +181,7 @@ CREATE TABLE nutrition_plans (
     nutritionist_id BIGINT NOT NULL,
     title VARCHAR(120) NOT NULL,
     guidance VARCHAR(2000) NOT NULL,
+    meal_schedule VARCHAR(2000),
     allowed_foods VARCHAR(1000),
     restricted_foods VARCHAR(1000),
     starts_on DATE NOT NULL,

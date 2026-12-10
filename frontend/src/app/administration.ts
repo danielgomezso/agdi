@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { branchTimestamp, today } from './core/dates';
 import { credentials, formData, person, registration } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
 import {
@@ -21,6 +22,7 @@ import {
   PaymentMethod,
   Profile,
   StaffRole,
+  StaffAttendanceReport,
 } from './core/models';
 import { RegistrationFields } from './registration-fields';
 
@@ -35,6 +37,10 @@ export class Administration {
   protected readonly billingOperation = new Operation();
   protected readonly operation = new Operation();
   protected readonly serviceCheck = new Operation();
+  protected readonly attendanceOperation = new Operation();
+  protected readonly attendance = signal<StaffAttendanceReport | null>(null);
+  protected readonly attendanceMonth = today().slice(0, 7);
+  protected readonly branchTimestamp = branchTimestamp;
   protected readonly profile = signal<Profile | null>(null);
   protected readonly clients = signal<Profile[]>([]);
   protected readonly branches = signal<Branch[]>([]);
@@ -88,6 +94,25 @@ export class Administration {
       this.packages.set(packages);
       this.requests.set(requests);
     });
+  }
+
+  protected loadAttendance(event: SubmitEvent): void {
+    const data = formData(event);
+    void this.attendanceOperation.run(async () => {
+      this.attendance.set(null);
+      const month = String(data.get('month'));
+      const branchId = Number(data.get('branchId')) || undefined;
+      this.attendance.set(await this.api.staffAttendance(month, branchId));
+    });
+  }
+
+  protected staffName(id: number): string {
+    const staff = this.attendance()?.totals.find((item) => item.staffId === id);
+    return staff ? `${staff.firstName} ${staff.lastName}` : `Personal ${id}`;
+  }
+
+  protected branchFor(id: number): Branch | undefined {
+    return this.branches().find((branch) => branch.id === id);
   }
 
   protected clientName(id: number): string {

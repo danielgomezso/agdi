@@ -208,6 +208,54 @@
         </form>
       </section>
 
+      <section class="card" aria-labelledby="staff-audit-title">
+        <h2 id="staff-audit-title">Asistencia del personal</h2>
+        <form (submit)="loadAttendance($event)">
+          <fieldset [disabled]="attendanceOperation.busy()">
+            <div class="form-grid">
+              <label
+                >Mes <input name="month" type="month" required [value]="attendanceMonth"
+              /></label>
+              <label
+                >Sede
+                <select name="branchId">
+                  <option value="">Todas las sedes</option>
+                  @for (branch of branches(); track branch.id) {
+                    <option [value]="branch.id">{{ branch.name }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <button class="action secondary" type="submit">Consultar turnos</button>
+          </fieldset>
+        </form>
+        @if (attendanceOperation.busy()) {
+          <p role="status">Consultando turnos…</p>
+        }
+        @if (attendanceOperation.error()) {
+          <p class="feedback error" role="alert">{{ attendanceOperation.error() }}</p>
+        }
+        @if (attendance(); as report) {
+          <ul class="record-list">
+            @for (shift of report.shifts; track shift.id) {
+              @let staff = staffName(shift.staffId);
+              @let branch = branchFor(shift.branchId);
+              <li>
+                <strong>{{ staff }} · {{ branch?.name ?? 'Sede ' + shift.branchId }}</strong>
+                <p>Entrada · {{ branchTimestamp(shift.checkedInAt, branch?.timeZone) }}</p>
+                @if (shift.checkedOutAt; as checkout) {
+                  <p>Salida · {{ branchTimestamp(checkout, branch?.timeZone) }}</p>
+                } @else {
+                  <p>Turno abierto</p>
+                }
+              </li>
+            } @empty {
+              <li>Sin turnos para el mes y la sede seleccionados.</li>
+            }
+          </ul>
+        }
+      </section>
+
       <section class="card" aria-labelledby="branches-title">
         <h2 id="branches-title">Sedes</h2>
         <ul class="record-list">

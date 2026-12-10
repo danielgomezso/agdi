@@ -42,11 +42,12 @@ final class TrainingDtos {
     record RoutineView(Long id, Long clientId, Long trainerId, String name, String goal, LocalDate startsOn, LocalDate endsOn,
                        List<ExerciseAssignment> exercises) {}
 
-    record RuleInput(@NotBlank @Size(max = 120) String title, @NotBlank @Size(max = 1000) String instructions) {}
+    record RuleInput(@NotBlank @Size(max = 120) String title, @NotBlank @Size(max = 1000) String instructions,
+                     @PositiveOrZero Integer setRestSeconds, @PositiveOrZero Integer exerciseRestSeconds) {}
 
-    record RuleView(String code, String title, String instructions, short displayOrder) {
+    record RuleView(String code, String title, String instructions, short displayOrder, Integer setRestSeconds, Integer exerciseRestSeconds) {
         static RuleView of(TrainingRule rule) {
-            return new RuleView(rule.code, rule.title, rule.instructions, rule.displayOrder);
+            return new RuleView(rule.code, rule.title, rule.instructions, rule.displayOrder, rule.setRestSeconds, rule.exerciseRestSeconds);
         }
     }
 }

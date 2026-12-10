@@ -101,16 +101,14 @@ export class Portal {
     })),
   );
   protected readonly muscleSeries = computed(() =>
-    this.measurements().flatMap((item) =>
-      item.muscleMassKg === null || item.weightKg <= 0
-        ? []
-        : [
-            {
-              date: item.measuredOn,
-              value: Math.round((item.muscleMassKg / item.weightKg) * 1000) / 10,
-            },
-          ],
-    ),
+    this.measurements().flatMap((item) => {
+      const value =
+        item.musclePercent ??
+        (item.muscleMassKg === null || item.weightKg <= 0
+          ? null
+          : Math.round((item.muscleMassKg / item.weightKg) * 1000) / 10);
+      return value === null ? [] : [{ date: item.measuredOn, value }];
+    }),
   );
   protected readonly weightScale = computed(() =>
     Math.max(1, ...this.weightSeries().map((item) => item.value)),

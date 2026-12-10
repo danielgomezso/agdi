@@ -306,15 +306,33 @@ class AgdiApplicationTests {
         String plans = "/api/clients/" + id + "/nutrition-plans";
         String global = "/api/admin/features/nutrition";
         String individual = "/api/admin/clients/" + id + "/features/nutrition";
+        String roster = "/api/staff/clients";
+        String measurements = "/api/clients/" + id + "/measurements";
+        String rosterEntry = "$[?(@.id == " + id + ")]";
+        mvc.perform(get(roster).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist)))
+                .andExpect(status().isOk()).andExpect(jsonPath(rosterEntry, hasSize(0)));
+        mvc.perform(get(measurements).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist)))
+                .andExpect(status().isForbidden());
         String draft = """
-                {"title":"Meal plan","guidance":"Weekly structure","startsOn":"2026-12-01","status":"DRAFT"}
+                {"title":"Meal plan","guidance":"Weekly structure","mealSchedule":"Breakfast: oats",
+                 "startsOn":"2026-12-01","status":"DRAFT"}
                 """;
         mvc.perform(post(plans).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist))
                 .contentType(MediaType.APPLICATION_JSON).content(draft)).andExpect(status().isForbidden());
         setFlag(admin, global, true);
+        mvc.perform(get(roster).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist)))
+                .andExpect(status().isOk()).andExpect(jsonPath(rosterEntry, hasSize(1)));
         mvc.perform(get(plans).header(HttpHeaders.AUTHORIZATION, bearer(client))).andExpect(status().isOk());
         setFlag(admin, individual, true);
         setFlag(admin, global, false);
+        mvc.perform(get(roster).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist)))
+                .andExpect(status().isOk()).andExpect(jsonPath(rosterEntry, hasSize(1)));
+        mvc.perform(post(measurements).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"measuredOn":"2026-12-09","heightCm":170,"weightKg":70,"musclePercent":36.75}
+                        """)).andExpect(status().isCreated());
+        mvc.perform(get(measurements).header(HttpHeaders.AUTHORIZATION, bearer(client)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].musclePercent").value(36.75));
         String saved = mvc.perform(post(plans).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist))
                 .contentType(MediaType.APPLICATION_JSON).content(draft))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -325,9 +343,26 @@ class AgdiApplicationTests {
                 .contentType(MediaType.APPLICATION_JSON).content(draft.replace("DRAFT", "ACTIVE")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"));
         mvc.perform(get(plans).header(HttpHeaders.AUTHORIZATION, bearer(client)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)));
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].mealSchedule").value("Breakfast: oats"));
         setFlag(admin, individual, false);
         mvc.perform(get(plans).header(HttpHeaders.AUTHORIZATION, bearer(client))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void letsTrainersUpdateGeneralRestWithoutGrantingNutritionistsTheSameAccess() throws Exception {
+        String path = "/api/staff/training-rules/REST";
+        String rule = """
+                {"title":"Rest","instructions":"Recover between sets","setRestSeconds":45,"exerciseRestSeconds":75}
+                """;
+        mvc.perform(put(path).header(HttpHeaders.AUTHORIZATION, bearer(nutritionistToken()))
+                .contentType(MediaType.APPLICATION_JSON).content(rule)).andExpect(status().isForbidden());
+        mvc.perform(put(path).header(HttpHeaders.AUTHORIZATION, bearer(trainerToken()))
+                .contentType(MediaType.APPLICATION_JSON).content(rule))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.setRestSeconds").value(45));
+        mvc.perform(get("/api/training-rules").header(HttpHeaders.AUTHORIZATION, bearer(trainerToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.code == 'REST' && @.exerciseRestSeconds == 75)]", hasSize(1)));
     }
 
     @Test
@@ -342,6 +377,11 @@ class AgdiApplicationTests {
         clock.set("2026-12-10T07:30:00Z");
         mvc.perform(post("/api/attendance/check-out").header(HttpHeaders.AUTHORIZATION, bearer(staff)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.workedSeconds").value(7200));
+        mvc.perform(get("/api/attendance/latest").header(HttpHeaders.AUTHORIZATION, bearer(staff)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.branchId").value(1))
+                .andExpect(jsonPath("$.checkedOutAt").value("2026-12-10T07:30:00Z"));
+        mvc.perform(get("/api/attendance/latest").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/attendance?month=2026-12&branchId=1").header(HttpHeaders.AUTHORIZATION, bearer(admin)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.shifts", hasSize(3)));
         mvc.perform(get("/api/admin/attendance?month=2026-12").header(HttpHeaders.AUTHORIZATION, bearer(staff)))

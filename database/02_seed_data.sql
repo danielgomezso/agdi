@@ -95,6 +95,8 @@ INSERT INTO training_rules (id, code, title, instructions, display_order) VALUES
     (3, 'REST', 'Respeta el descanso entre series', 'Usa las pausas de tu rutina para recuperarte y mantener la calidad de las repeticiones.', 3),
     (4, 'HYDRATION', 'Ten agua a mano', 'Lleva tu botella y aprovecha los descansos para hidratarte.', 4);
 
+UPDATE training_rules SET set_rest_seconds = 60, exercise_rest_seconds = 90 WHERE code = 'REST';
+
 INSERT INTO nutrition_plans (id, client_id, nutritionist_id, title, guidance, allowed_foods, restricted_foods, starts_on, ends_on, status) VALUES
     (1, 5, 4, 'Hábitos para acompañar tu entrenamiento',
         'Planifica tus comidas con anticipación. Alterna frutas y vegetales de temporada y lleva agua al gimnasio. Registra qué horarios te resultan más cómodos y revísalos en la próxima consulta.',

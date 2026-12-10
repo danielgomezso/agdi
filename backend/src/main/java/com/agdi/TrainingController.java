@@ -87,6 +87,15 @@ class TrainingController {
         return training.rules();
     }
 
+    @PutMapping("/staff/training-rules/{code}")
+    @PreAuthorize("hasRole('TRAINER')")
+    TrainingDtos.RuleView updateStaffRule(@PathVariable String code, @Valid @RequestBody TrainingDtos.RuleInput input) {
+        if (!code.equals("REST") && !code.equals("WARM_UP")) {
+            throw ApiErrors.notFound("Training rule");
+        }
+        return training.updateRule(code, input);
+    }
+
     @PutMapping("/admin/training-rules/{code}")
     TrainingDtos.RuleView updateRule(@PathVariable String code, @Valid @RequestBody TrainingDtos.RuleInput input) {
         return training.updateRule(code, input);

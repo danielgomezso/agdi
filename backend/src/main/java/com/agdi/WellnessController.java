@@ -24,6 +24,12 @@ class WellnessController {
         this.wellness = wellness;
     }
 
+    @GetMapping("/staff/clients")
+    @PreAuthorize("hasAnyRole('TRAINER', 'NUTRITIONIST')")
+    List<WellnessDtos.StaffClient> staffClients(@AuthenticationPrincipal Actor actor) {
+        return wellness.staffClients(actor);
+    }
+
     @GetMapping("/clients/{clientId}/measurements")
     List<WellnessDtos.MeasurementView> measurements(@AuthenticationPrincipal Actor actor, @PathVariable Long clientId) {
         return wellness.measurements(actor, clientId);

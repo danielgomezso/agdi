@@ -22,6 +22,11 @@ export function branchClock(
   };
 }
 
+export function branchTimestamp(instant: string, timeZone?: string): string {
+  const { date, time } = branchClock(timeZone, Date.parse(instant));
+  return `${date} · ${time}`;
+}
+
 export function today(): string {
   return branchClock().date;
 }
