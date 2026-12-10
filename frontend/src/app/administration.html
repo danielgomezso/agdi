@@ -1,0 +1,250 @@
+<section class="brand-content dashboard">
+  <div class="page-heading">
+    <h1>Administración</h1>
+    @if (profile(); as admin) {
+      <p>{{ admin.firstName }} {{ admin.lastName }} · Vida Fitness</p>
+    }
+  </div>
+
+  @if (loadOperation.busy()) {
+    <p role="status">Cargando el panel…</p>
+  }
+  @if (loadOperation.error()) {
+    <p class="feedback error" role="alert">{{ loadOperation.error() }}</p>
+    <button class="action secondary" (click)="load()">Reintentar</button>
+  }
+  @if (operation.error()) {
+    <p class="feedback error sticky-feedback" role="alert">{{ operation.error() }}</p>
+  }
+  @if (operation.notice()) {
+    <p class="feedback success sticky-feedback" role="status">{{ operation.notice() }}</p>
+  }
+
+  @if (profile()) {
+    <div class="dashboard-grid">
+      <section class="card" aria-labelledby="payments-title">
+        <h2 id="payments-title">Clientes y pagos</h2>
+        <label
+          >Cliente
+          <select
+            #client
+            [value]="selectedClient()"
+            [disabled]="billingOperation.busy() || operation.busy()"
+            (change)="selectClient(client.value)"
+          >
+            <option value="0">Selecciona un cliente</option>
+            @for (item of clients(); track item.id) {
+              <option [value]="item.id">{{ item.firstName }} {{ item.lastName }}</option>
+            }
+          </select>
+        </label>
+        @if (billingOperation.busy()) {
+          <p role="status">Cargando membresía…</p>
+        }
+        @if (billingOperation.error()) {
+          <p class="feedback error" role="alert">{{ billingOperation.error() }}</p>
+          <button class="action secondary" (click)="loadDetails()">Reintentar</button>
+        }
+        @if (details(); as item) {
+          <p>
+            <strong>{{ membershipLabels[item.billing.status] }}</strong> ·
+            {{ item.billing.restricted ? 'Reservas restringidas' : 'Reservas habilitadas' }}
+          </p>
+          <ul class="record-list">
+            @for (payment of item.billing.payments; track payment.id) {
+              <li>
+                {{ payment.paidOn ?? payment.dueOn }} ·
+                {{ formatAmount(payment.amountDue, payment.currencyCode) }} ·
+                {{ paymentLabels[payment.status] }}
+              </li>
+            } @empty {
+              <li>Sin pagos registrados.</li>
+            }
+          </ul>
+          <form (submit)="recordPayment($event)">
+            <fieldset
+              [disabled]="
+                operation.busy() ||
+                coveredThisMonth(item.billing) ||
+                item.billing.status === 'INACTIVE'
+              "
+            >
+              <label
+                >Método de pago
+                <select name="method" required>
+                  @for (method of paymentMethods; track method.value) {
+                    <option [value]="method.value">{{ method.label }}</option>
+                  }
+                </select>
+              </label>
+              <button class="action" type="submit">Registrar pago</button>
+            </fieldset>
+          </form>
+          <form (submit)="setOverride($event)">
+            <fieldset [disabled]="operation.busy()">
+              <label
+                >Acceso a reservas
+                <select name="mode" [value]="item.billing.override">
+                  @for (mode of overdueModes; track mode.value) {
+                    <option [value]="mode.value">{{ mode.label }}</option>
+                  }
+                </select>
+              </label>
+              <button class="action secondary" type="submit">Guardar acceso a reservas</button>
+            </fieldset>
+          </form>
+          <p>
+            Nutrición {{ item.nutrition.enabled ? 'habilitada' : 'deshabilitada' }}
+            @if (item.nutrition.globalEnabled) {
+              · Activa para todo el gimnasio
+            }
+          </p>
+          <button
+            class="action secondary"
+            [disabled]="operation.busy()"
+            (click)="setNutrition(!item.nutrition.clientEnabled)"
+          >
+            {{
+              item.nutrition.clientEnabled
+                ? 'Quitar habilitación individual'
+                : 'Habilitar nutrición individual'
+            }}
+          </button>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="review-title">
+        <h2 id="review-title">Solicitudes de cambio</h2>
+        <ul class="record-list">
+          @for (request of requests(); track request.id) {
+            <li>
+              <strong>{{ requestTitle(request) }} · {{ requestLabels[request.status] }}</strong>
+              <p>{{ clientName(request.clientId) }} · {{ targetName(request) }}</p>
+              <p>{{ request.details }}</p>
+              @if (request.status === 'PENDING') {
+                <div class="actions">
+                  <button
+                    class="action small"
+                    [disabled]="operation.busy()"
+                    (click)="review(request.id, true)"
+                  >
+                    Aprobar
+                  </button>
+                  <button
+                    class="action secondary small"
+                    [disabled]="operation.busy()"
+                    (click)="review(request.id, false)"
+                  >
+                    Rechazar
+                  </button>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li>Sin solicitudes de cambio.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="create-client-title">
+        <h2 id="create-client-title">Registrar cliente</h2>
+        <form (submit)="createClient($event)" (reset)="registrationFields.resetAge()">
+          <fieldset [disabled]="operation.busy()">
+            <app-registration-fields
+              #registrationFields
+              [branches]="branches()"
+              [packages]="packages()"
+            />
+            <button class="action" type="submit">Registrar cliente</button>
+          </fieldset>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="create-staff-title">
+        <h2 id="create-staff-title">Registrar personal</h2>
+        <form (submit)="createStaff($event)">
+          <fieldset [disabled]="operation.busy()">
+            <div class="form-grid">
+              <label>Nombre <input name="firstName" required maxlength="80" /></label>
+              <label>Apellidos <input name="lastName" required maxlength="100" /></label>
+              <label
+                >Correo electrónico <input name="email" type="email" required maxlength="254"
+              /></label>
+              <label
+                >Contraseña
+                <input
+                  name="password"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  minlength="12"
+                  maxlength="72"
+                />
+                <small>Al menos 12 caracteres y hasta 72 bytes.</small>
+              </label>
+              <label
+                >Rol
+                <select name="role" required>
+                  <option value="TRAINER">Entrenador</option>
+                  <option value="NUTRITIONIST">Nutricionista</option>
+                </select>
+              </label>
+              <label
+                >Sede
+                <select name="branchId" required>
+                  <option value="">Selecciona una sede</option>
+                  @for (branch of branches(); track branch.id) {
+                    <option [value]="branch.id">{{ branch.name }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <button class="action" type="submit">Registrar personal</button>
+          </fieldset>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="branches-title">
+        <h2 id="branches-title">Sedes</h2>
+        <ul class="record-list">
+          @for (branch of branches(); track branch.id) {
+            <li>
+              <strong>{{ branch.name }}</strong>
+              <p>
+                {{
+                  branch.exceptionallyClosed
+                    ? 'Cierre excepcional'
+                    : branch.status === 'OPEN'
+                      ? 'Abierto'
+                      : 'Cerrado por horario'
+                }}
+              </p>
+              <button
+                class="action secondary small"
+                [disabled]="operation.busy()"
+                (click)="setClosure(branch)"
+              >
+                {{
+                  branch.exceptionallyClosed ? 'Restablecer horario' : 'Aplicar cierre excepcional'
+                }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+
+  <details class="service-check">
+    <summary>Estado del servicio</summary>
+    <button class="action secondary small" [disabled]="serviceCheck.busy()" (click)="checkStatus()">
+      Comprobar servicio
+    </button>
+    @if (serviceCheck.notice()) {
+      <p role="status">{{ serviceCheck.notice() }}</p>
+    }
+    @if (serviceCheck.error()) {
+      <p role="alert">{{ serviceCheck.error() }}</p>
+    }
+  </details>
+</section>

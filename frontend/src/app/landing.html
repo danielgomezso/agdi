@@ -1,0 +1,59 @@
+<section class="landing-hero" aria-labelledby="landing-title">
+  <div class="brand-content landing-layout">
+    <div>
+      <h1 id="landing-title">{{ content()?.hero?.title ?? 'Tu espacio para entrenar' }}</h1>
+      @if (content(); as page) {
+        <p>{{ page.hero.description }}</p>
+      }
+      <a class="action" routerLink="/portal">{{
+        content()?.buttons?.portal ?? 'Ir al portal del cliente'
+      }}</a>
+    </div>
+    <img
+      src="brand/vida-fitness-training.jpg"
+      width="1672"
+      height="941"
+      alt="Dos personas entrenan con mancuernas en un gimnasio"
+    />
+  </div>
+</section>
+
+@if (content(); as page) {
+  <section class="brand-content public-details" aria-labelledby="about-title">
+    <h2 id="about-title">{{ page.about.title }}</h2>
+    <p>{{ page.about.description }}</p>
+
+    <h2>Planes de membresía</h2>
+    <div class="card-grid">
+      @for (plan of packages(); track plan.id) {
+        <article class="card">
+          <h3>{{ plan.name }}</h3>
+          <p>{{ plan.description }}</p>
+          <strong>{{ plan.durationDays }} días</strong>
+        </article>
+      }
+    </div>
+
+    <h2>Sedes</h2>
+    <div class="card-grid">
+      @for (branch of branches(); track branch.id) {
+        <article class="card">
+          <h3>{{ branch.name }}</h3>
+          <span class="branch-status" [class.open]="branch.status === 'OPEN'">
+            {{ branch.status === 'OPEN' ? 'Abierto' : 'Cerrado' }}
+          </span>
+          <p>{{ branch.address }}</p>
+          <a [href]="'tel:' + branch.phone">{{ branch.phone }}</a>
+        </article>
+      }
+    </div>
+    @if (page.demoNotice) {
+      <p class="fine-print">{{ page.demoNotice }}</p>
+    }
+  </section>
+} @else if (operation.error()) {
+  <section class="brand-content">
+    <p class="feedback error" role="alert">{{ operation.error() }}</p>
+    <button class="action secondary" (click)="load()">Reintentar</button>
+  </section>
+}

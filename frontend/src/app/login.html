@@ -1,0 +1,96 @@
+<section
+  class="brand-content login-layout"
+  aria-labelledby="login-title"
+  [class.with-demo]="useMock"
+>
+  <div class="login-card card">
+    <img class="brand-logo" src="brand/vida-fitness-logo.png" alt="Vida Fitness Gimnasio" />
+    <h1 id="login-title">{{ registering() ? 'Crea tu cuenta' : 'Ingresa a Vida Fitness' }}</h1>
+
+    <div class="auth-options" aria-label="Opciones de acceso">
+      <button
+        type="button"
+        [attr.aria-pressed]="!registering()"
+        [disabled]="operation.busy()"
+        (click)="showRegistration(false)"
+      >
+        Iniciar sesión
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="registering()"
+        [disabled]="operation.busy()"
+        (click)="showRegistration(true)"
+      >
+        Registrarse
+      </button>
+    </div>
+
+    @if (registering()) {
+      @if (catalog(); as options) {
+        <form (submit)="submit($event)">
+          <fieldset [disabled]="operation.busy()">
+            <app-registration-fields [branches]="options.branches" [packages]="options.packages" />
+            <button class="action" type="submit">Crear cuenta</button>
+          </fieldset>
+        </form>
+      } @else if (catalogLoad.busy()) {
+        <p role="status">Cargando sedes y planes…</p>
+      } @else if (catalogLoad.error()) {
+        <p class="feedback error" role="alert">{{ catalogLoad.error() }}</p>
+        <button class="action secondary" type="button" (click)="showRegistration(true)">
+          Reintentar
+        </button>
+      }
+    } @else {
+      <form (submit)="submit($event)">
+        <fieldset [disabled]="operation.busy()">
+          <label
+            >Correo electrónico
+            <input name="email" type="email" autocomplete="username" required maxlength="254" />
+          </label>
+          <label
+            >Contraseña
+            <input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              maxlength="72"
+            />
+          </label>
+          <button class="action" type="submit">Iniciar sesión</button>
+        </fieldset>
+      </form>
+    }
+
+    @if (operation.error()) {
+      <p class="feedback error" role="alert">{{ operation.error() }}</p>
+    }
+    @if (operation.busy()) {
+      <p role="status">Iniciando sesión…</p>
+    }
+    <div class="platform-seal">
+      <img src="brand/agdi-mark.png" alt="" width="26" height="26" />
+      <span>Powered by AGDI</span>
+    </div>
+  </div>
+
+  @if (useMock) {
+    <aside class="quick-access" aria-labelledby="demo-title">
+      <h2 id="demo-title">Acceso rápido <span>(Modo Demo)</span></h2>
+      <p>Elige un perfil para entrar con un clic.</p>
+      <div class="demo-roles">
+        @for (demo of demos; track demo.id) {
+          <button type="button" [disabled]="operation.busy()" (click)="quickLogin(demo.id)">
+            <span
+              ><strong>{{ demo.label }}</strong
+              ><small>{{ demo.description }}</small></span
+            >
+            <span class="demo-arrow" aria-hidden="true">↗</span>
+          </button>
+        }
+      </div>
+    </aside>
+  }
+</section>

@@ -1,0 +1,217 @@
+export type Role = 'ADMIN' | 'TRAINER' | 'NUTRITIONIST' | 'CLIENT';
+export type StaffRole = 'TRAINER' | 'NUTRITIONIST';
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface PersonInput {
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+}
+
+export interface StaffInput extends LoginInput {
+  firstName: string;
+  lastName: string;
+  role: StaffRole;
+  branchId: number;
+}
+
+export interface Registration extends LoginInput, PersonInput {
+  branchId: number;
+  packageId: number;
+}
+
+export interface Token {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  role: Role;
+}
+
+export interface Profile {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: Role;
+  branchId: number | null;
+  birthDate: string | null;
+  age: number | null;
+  joinedOn: string | null;
+}
+
+export interface Schedule {
+  isoDayOfWeek: number;
+  opensAt: string;
+  closesAt: string;
+}
+
+export interface Branch {
+  id: number;
+  name: string;
+  address: string;
+  phone: string;
+  timeZone: string;
+  status: 'OPEN' | 'CLOSED';
+  exceptionallyClosed: boolean;
+  slotCapacity: number;
+  schedules: Schedule[];
+}
+
+export interface MembershipPackage {
+  id: number;
+  name: string;
+  description: string;
+  durationDays: number;
+}
+
+export interface LandingContent {
+  gymName: string;
+  hero: { title: string; description: string };
+  about: { title: string; description: string };
+  buttons: { plans: string; branches: string; portal: string };
+  demoNotice: string;
+}
+
+export type MembershipStatus = 'ACTIVE' | 'OVERDUE' | 'INACTIVE';
+export type OverdueOverride = 'AUTOMATIC' | 'WAIVED' | 'ENFORCED';
+export type PaymentMethod = 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'SINPE_MOBILE';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+
+export interface Payment {
+  id: number;
+  packageId: number;
+  startsOn: string;
+  endsOn: string;
+  dueOn: string;
+  amountDue: number;
+  currencyCode: string;
+  status: PaymentStatus;
+  paidOn: string | null;
+  method: PaymentMethod | null;
+}
+
+export interface Billing {
+  clientId: number;
+  packageId: number;
+  status: MembershipStatus;
+  override: OverdueOverride;
+  restricted: boolean;
+  gracePeriodEndsOn: string;
+  payments: Payment[];
+}
+
+export interface Booking {
+  branchId: number;
+  date: string;
+  startsAt: string;
+}
+
+export interface Slot extends Omit<Booking, 'branchId'> {
+  endsAt: string;
+  capacity: number;
+  remaining: number;
+}
+
+export interface SlotWeek {
+  branchId: number;
+  weekStartsOn: string;
+  weekEndsOn: string;
+  slots: Slot[];
+}
+
+export interface Reservation extends Booking {
+  id: number;
+  endsAt: string;
+  status: 'BOOKED' | 'CANCELLED' | 'ATTENDED' | 'NO_SHOW';
+}
+
+export type RequestType = 'BRANCH' | 'MEMBERSHIP';
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface ChangeInput {
+  type: RequestType;
+  targetId: number;
+  details: string;
+}
+
+export interface ChangeRequest extends ChangeInput {
+  id: number;
+  clientId: number;
+  requestedOn: string;
+  status: ReviewStatus;
+  reviewedById: number | null;
+  reviewedOn: string | null;
+  reviewNotes: string | null;
+}
+
+export interface Exercise {
+  id: number;
+  name: string;
+  muscleGroup: string;
+  equipment: string;
+  instructions: string;
+}
+
+export interface ExerciseAssignment {
+  exerciseId: number;
+  isoDayOfWeek: number;
+  exerciseOrder: number;
+  setCount: number;
+  repetitionCount: number | null;
+  durationSeconds: number | null;
+  restSeconds: number;
+}
+
+export interface RoutineInput {
+  name: string;
+  goal: string;
+  startsOn: string;
+  endsOn: string | null;
+  exercises: ExerciseAssignment[];
+}
+
+export interface Routine extends RoutineInput {
+  id: number;
+  clientId: number;
+  trainerId: number;
+}
+
+export type NutritionStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
+
+export interface NutritionInput {
+  title: string;
+  guidance: string;
+  startsOn: string;
+  endsOn: string | null;
+  status: NutritionStatus;
+}
+
+export interface NutritionPlan extends NutritionInput {
+  id: number;
+  clientId: number;
+  nutritionistId: number;
+}
+
+export interface NutritionAccess {
+  globalEnabled: boolean;
+  clientEnabled: boolean;
+  enabled: boolean;
+}
+
+export interface MeasurementInput {
+  measuredOn: string;
+  weightKg: number;
+  heightCm: number;
+  muscleMassKg: number | null;
+}
+
+export interface Measurement extends MeasurementInput {
+  id: number;
+  recordedById: number;
+  bodyFatPercent: number | null;
+  waistCm: number | null;
+}

@@ -1,0 +1,302 @@
+<section class="brand-content dashboard">
+  <div class="page-heading">
+    <h1>Portal del cliente</h1>
+    @if (profile(); as client) {
+      <p>Hola, {{ client.firstName }} · {{ branchName(client.branchId) }}</p>
+    }
+  </div>
+  @if (loadOperation.busy() && !profile()) {
+    <p role="status">Cargando tu portal…</p>
+  }
+  @if (loadOperation.error()) {
+    <p class="feedback error" role="alert">{{ loadOperation.error() }}</p>
+    <button class="action secondary" (click)="load()">Reintentar</button>
+  }
+  @if (saveOperation.error()) {
+    <p class="feedback error sticky-feedback" role="alert">{{ saveOperation.error() }}</p>
+  }
+  @if (saveOperation.notice()) {
+    <p class="feedback success sticky-feedback" role="status">{{ saveOperation.notice() }}</p>
+  }
+
+  @if (profile(); as client) {
+    @if (billing(); as membership) {
+      @if (membership.status === 'OVERDUE' || membership.restricted) {
+        <p class="membership-alert" role="status">
+          <strong>{{
+            membership.status === 'OVERDUE' ? 'Membresía morosa.' : 'Reservas restringidas.'
+          }}</strong>
+          @if (membership.restricted) {
+            Las nuevas reservas están bloqueadas.
+          }
+          Contacta a administración para regularizar tu membresía.
+        </p>
+      }
+
+      <div class="dashboard-grid">
+        <section class="card" aria-labelledby="billing-title">
+          <h2 id="billing-title">Mi membresía</h2>
+          <p>
+            <strong>{{ packageName(membership.packageId) }}</strong> ·
+            {{ membershipLabels[membership.status] }}
+          </p>
+          <h3>Historial de pagos</h3>
+          <ul class="record-list">
+            @for (payment of membership.payments; track payment.id) {
+              <li>
+                {{ payment.paidOn ?? payment.dueOn }} ·
+                {{ formatAmount(payment.amountDue, payment.currencyCode) }} ·
+                {{ paymentLabels[payment.status] }}
+              </li>
+            } @empty {
+              <li>Aún no hay pagos registrados.</li>
+            }
+          </ul>
+        </section>
+
+        <section class="card" aria-labelledby="reserve-title">
+          <h2 id="reserve-title">Reservar un horario</h2>
+          <form (submit)="book($event)">
+            <fieldset [disabled]="membership.restricted || saveOperation.busy()">
+              <div class="form-grid">
+                <label
+                  >Sede
+                  <select
+                    #branch
+                    [value]="selectedBranch()"
+                    [disabled]="slotsOperation.busy()"
+                    (change)="setBranch(branch.value)"
+                  >
+                    @for (item of branches(); track item.id) {
+                      <option [value]="item.id">{{ item.name }}</option>
+                    }
+                  </select>
+                </label>
+                <label
+                  >Fecha
+                  <input
+                    #date
+                    type="date"
+                    required
+                    [min]="today"
+                    [value]="bookingDate()"
+                    [disabled]="slotsOperation.busy()"
+                    (change)="setDate(date.value)"
+                  />
+                </label>
+              </div>
+              <label
+                >Horario
+                <select
+                  #slot
+                  name="startsAt"
+                  [value]="selectedSlot()"
+                  required
+                  [disabled]="slotsOperation.busy()"
+                  (change)="selectedSlot.set(slot.value)"
+                >
+                  <option value="">
+                    {{ slots().length ? 'Selecciona un horario' : 'Sin horarios disponibles' }}
+                  </option>
+                  @for (item of slots(); track item.startsAt) {
+                    <option [value]="item.startsAt" [disabled]="item.remaining === 0">
+                      {{ item.startsAt.slice(0, 5) }}–{{ item.endsAt.slice(0, 5) }} ({{
+                        item.remaining
+                      }}
+                      cupos)
+                    </option>
+                  }
+                </select>
+              </label>
+              <button
+                class="action"
+                type="submit"
+                [disabled]="!selectedSlot() || slotsOperation.busy()"
+              >
+                Reservar
+              </button>
+            </fieldset>
+          </form>
+          @if (slotsOperation.busy()) {
+            <p role="status">Cargando horarios…</p>
+          }
+          @if (slotsOperation.error()) {
+            <p class="feedback error" role="alert">{{ slotsOperation.error() }}</p>
+            <button class="action secondary" (click)="loadSlots()">Reintentar horarios</button>
+          }
+        </section>
+
+        <section class="card" aria-labelledby="reservations-title">
+          <h2 id="reservations-title">Mis reservas</h2>
+          <ul class="record-list">
+            @for (reservation of reservations(); track reservation.id) {
+              <li>
+                <strong>{{ reservation.date }} · {{ reservation.startsAt.slice(0, 5) }}</strong>
+                <p>
+                  {{ branchName(reservation.branchId) }} ·
+                  {{ reservationLabels[reservation.status] }}
+                </p>
+                @if (canCancel(reservation)) {
+                  <button
+                    class="action secondary small"
+                    [disabled]="saveOperation.busy()"
+                    (click)="cancel(reservation.id)"
+                  >
+                    Cancelar reserva
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li>Aún no tienes reservas.</li>
+            }
+          </ul>
+        </section>
+
+        <section class="card" aria-labelledby="change-title">
+          <h2 id="change-title">Solicitudes de cambio</h2>
+          <form (submit)="submitChange($event)">
+            <fieldset [disabled]="saveOperation.busy()">
+              <div class="form-grid">
+                <label
+                  >Tipo de cambio
+                  <select
+                    #type
+                    [value]="requestType()"
+                    (change)="
+                      requestType.set(type.value === 'BRANCH' ? 'BRANCH' : 'MEMBERSHIP');
+                      target.value = ''
+                    "
+                  >
+                    <option value="BRANCH">Sede</option>
+                    <option value="MEMBERSHIP">Plan</option>
+                  </select>
+                </label>
+                <label
+                  >Destino
+                  <select #target name="targetId" required>
+                    <option value="">Selecciona una opción</option>
+                    @for (item of requestTargets(); track item.id) {
+                      <option [value]="item.id">{{ item.name }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+              <label
+                >Motivo <textarea name="details" required maxlength="1000" rows="2"></textarea>
+              </label>
+              <button class="action" type="submit">Enviar solicitud</button>
+            </fieldset>
+          </form>
+          <ul class="record-list">
+            @for (request of changes(); track request.id) {
+              <li>
+                {{ requestTitle(request) }} · {{ requestLabels[request.status] }} ·
+                {{ request.requestedOn }}
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="card" aria-labelledby="routine-title">
+          <h2 id="routine-title">Mis rutinas</h2>
+          @if (routines().length) {
+            <div class="actions" aria-label="Día de entrenamiento">
+              @for (day of weekdays; track day; let index = $index) {
+                <button
+                  class="action small"
+                  [class.secondary]="routineDay() !== index + 1"
+                  [attr.aria-pressed]="routineDay() === index + 1"
+                  (click)="routineDay.set(index + 1)"
+                >
+                  {{ day }}
+                </button>
+              }
+            </div>
+          }
+          @for (routine of routines(); track routine.id) {
+            <h3>{{ routine.name }}</h3>
+            <p>{{ routine.goal }}</p>
+            <ul class="record-list">
+              @for (exercise of routine.exercises; track $index) {
+                @if (exercise.isoDayOfWeek === routineDay()) {
+                  <li>
+                    {{ exerciseName(exercise.exerciseId) }} · {{ exercise.setCount }} series ·
+                    {{
+                      exercise.repetitionCount
+                        ? exercise.repetitionCount + ' rep.'
+                        : exercise.durationSeconds + ' s'
+                    }}
+                  </li>
+                }
+              }
+            </ul>
+          } @empty {
+            <p>Aún no tienes rutinas asignadas.</p>
+          }
+        </section>
+
+        @if (plans(); as nutrition) {
+          <section class="card nutrition-card" aria-labelledby="nutrition-title">
+            <h2 id="nutrition-title">Mi nutrición</h2>
+            @for (plan of nutrition; track plan.id) {
+              <h3>{{ plan.title }}</h3>
+              <p>{{ plan.guidance }}</p>
+            } @empty {
+              <p>Aún no hay planes nutricionales activos.</p>
+            }
+          </section>
+        }
+
+        <section class="card" aria-labelledby="measurements-title">
+          <h2 id="measurements-title">Mis mediciones</h2>
+          <ul class="record-list">
+            @for (item of measurements(); track item.id) {
+              <li>
+                <strong>{{ item.measuredOn }}</strong> · Peso {{ item.weightKg }} kg
+                @if (item.muscleMassKg !== null) {
+                  · Masa muscular {{ item.muscleMassKg }} kg
+                }
+              </li>
+            } @empty {
+              <li>Aún no hay mediciones.</li>
+            }
+          </ul>
+        </section>
+
+        <section class="card" aria-labelledby="profile-title">
+          <h2 id="profile-title">Mi perfil</h2>
+          <p>
+            {{ client.email }}
+            @if (client.age !== null) {
+              · {{ client.age }} años
+            }
+          </p>
+          <form (submit)="updateProfile($event)">
+            <fieldset [disabled]="saveOperation.busy()">
+              <div class="form-grid">
+                <label
+                  >Nombre
+                  <input name="firstName" required maxlength="80" [value]="client.firstName"
+                /></label>
+                <label
+                  >Apellidos
+                  <input name="lastName" required maxlength="100" [value]="client.lastName"
+                /></label>
+                <label
+                  >Fecha de nacimiento
+                  <input
+                    name="birthDate"
+                    type="date"
+                    required
+                    [max]="latestBirthDate"
+                    [value]="client.birthDate"
+                /></label>
+              </div>
+              <button class="action" type="submit">Guardar perfil</button>
+            </fieldset>
+          </form>
+        </section>
+      </div>
+    }
+  }
+</section>

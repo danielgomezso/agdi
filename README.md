@@ -8,13 +8,16 @@ Instala Java 21 y una versión de Node.js [compatible con Angular 22](https://an
 
 1. En `backend/`, ejecuta `./mvnw spring-boot:run` o `.\mvnw.cmd spring-boot:run` en Windows. Spring Boot inicia en el puerto 8080 y usa H2 en memoria.
 2. En `frontend/`, ejecuta `npm ci` y `npm start`.
-3. Abre [http://localhost:4200](http://localhost:4200). En **Administración**, selecciona **Comprobar servicio** para consultar la API mediante el proxy de Angular.
+3. Abre [http://localhost:4200](http://localhost:4200) y usa el formulario de acceso o de registro. Angular redirige las llamadas de `/api` a `http://localhost:8080/api` mediante su proxy local.
 
 ## Verificar y compilar
 
 - Backend. En `backend/`, ejecuta `./mvnw clean verify` o `.\mvnw.cmd clean verify` en Windows.
-- Frontend local. En `frontend/`, ejecuta `npm run build`. La configuración usa `useMock: false`.
-- GitHub Pages. En `frontend/`, ejecuta `npm run build:pages` y publica el contenido de `frontend/dist/agdi-frontend/browser/` bajo `/agdi/`. La compilación activa `useMock: true`. Las rutas usan el fragmento de la URL y la demo guarda las comprobaciones en `sessionStorage`. **Reiniciar demo** borra ese estado.
+- Frontend local. En `frontend/`, ejecuta `npm run build -- --configuration development`. Esta configuración usa `useMock: false`.
+- Demo de producción. En `frontend/`, ejecuta `npm run build` para compilar con `useMock: true`. El acceso rápido incluye administración, entrenamiento, nutrición y dos estados de cliente. También puedes probar el formulario tradicional con los correos de la tabla y la contraseña pública `VidaFitnessDemo!`.
+- GitHub Pages. Ejecuta `npm run build:pages` y publica el contenido de `frontend/dist/agdi-frontend/browser/` bajo `/agdi/`. Las rutas usan el fragmento de la URL.
+
+La demo conserva el estado de Vida Fitness en `sessionStorage` al recargar la misma pestaña. **Reiniciar datos de demo** restaura los datos iniciales y cierra la sesión de esa pestaña.
 
 ## API de la Etapa 2
 

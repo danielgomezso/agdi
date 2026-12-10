@@ -51,20 +51,11 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "@fontsource-variable/montserrat/index.css",
-              "src/styles.scss"
-            ]
+            "styles": ["@fontsource-variable/montserrat/index.css", "src/styles.scss"]
           },
           "configurations": {
             "pages": {
-              "baseHref": "/agdi/",
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.pages.ts"
-                }
-              ]
+              "baseHref": "/agdi/"
             },
             "production": {
               "budgets": [
@@ -82,6 +73,12 @@
               "outputHashing": "all"
             },
             "development": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.development.ts"
+                }
+              ],
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true

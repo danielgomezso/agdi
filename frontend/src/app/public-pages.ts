@@ -1,28 +1,34 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { GymApi, Operation } from './core/gym-api';
+import { Branch, LandingContent, MembershipPackage } from './core/models';
 
 @Component({
   imports: [RouterLink],
-  host: { class: 'brand-page vida-page' },
-  template: `
-    <section class="brand-content">
-      <img class="brand-logo" src="brand/vida-fitness-logo.png" alt="Vida Fitness Gimnasio" />
-      <h1>Tu espacio para entrenar</h1>
-      <p>Conoce Vida Fitness, el gimnasio ficticio de la demostración de AGDI.</p>
-      <a class="action" routerLink="/portal">Ir al portal del cliente</a>
-    </section>
-  `,
+  host: { class: 'brand-page vida-page landing-page' },
+  templateUrl: './landing.html',
 })
-export class Landing {}
+export class Landing {
+  private readonly api = inject(GymApi);
+  protected readonly content = signal<LandingContent | null>(null);
+  protected readonly branches = signal<Branch[]>([]);
+  protected readonly packages = signal<MembershipPackage[]>([]);
+  protected readonly operation = new Operation();
 
-@Component({
-  host: { class: 'brand-page vida-page' },
-  template: `
-    <section class="brand-content">
-      <img class="brand-logo" src="brand/vida-fitness-logo.png" alt="Vida Fitness Gimnasio" />
-      <h1>Portal del cliente</h1>
-      <p>El portal de Vida Fitness estará disponible en una próxima etapa del proyecto.</p>
-    </section>
-  `,
-})
-export class Portal {}
+  constructor() {
+    void this.load();
+  }
+
+  protected load(): Promise<void> {
+    return this.operation.run(async () => {
+      const [content, branches, packages] = await Promise.all([
+        this.api.landing(),
+        this.api.branches(),
+        this.api.packages(),
+      ]);
+      this.content.set(content);
+      this.branches.set(branches);
+      this.packages.set(packages);
+    });
+  }
+}

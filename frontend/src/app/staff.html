@@ -1,0 +1,328 @@
+<section class="brand-content dashboard">
+  <div class="page-heading">
+    <h1>{{ trainer ? 'Entrenamiento' : 'Nutrición' }}</h1>
+    @if (profile(); as staff) {
+      <p>{{ staff.firstName }} {{ staff.lastName }} · Vida Fitness</p>
+    }
+  </div>
+  @if (loadOperation.busy()) {
+    <p role="status">Cargando tu equipo…</p>
+  }
+  @if (loadOperation.error()) {
+    <p class="feedback error" role="alert">{{ loadOperation.error() }}</p>
+    <button class="action secondary" (click)="load()">Reintentar</button>
+  }
+  @if (operation.error()) {
+    <p class="feedback error sticky-feedback" role="alert">{{ operation.error() }}</p>
+  }
+  @if (operation.notice()) {
+    <p class="feedback success sticky-feedback" role="status">{{ operation.notice() }}</p>
+  }
+  @if (profile()) {
+    <div class="card client-picker">
+      <label
+        >Cliente de tu sede
+        <select
+          #client
+          [value]="selectedClient()"
+          [disabled]="clientOperation.busy() || operation.busy()"
+          (change)="selectClient(client.value)"
+        >
+          <option value="0">Selecciona un cliente</option>
+          @for (item of clients(); track item.id) {
+            <option [value]="item.id">{{ item.firstName }} {{ item.lastName }}</option>
+          }
+        </select>
+      </label>
+      @if (!clients().length) {
+        <p>Tu sede aún no tiene clientes registrados.</p>
+      }
+    </div>
+  }
+  @if (clientOperation.busy()) {
+    <p role="status">Cargando ficha de cliente…</p>
+  }
+  @if (clientOperation.error()) {
+    <p class="feedback error" role="alert">{{ clientOperation.error() }}</p>
+    <button class="action secondary" (click)="loadClient()">Reintentar ficha</button>
+  }
+  @if (details(); as item) {
+    <div class="dashboard-grid">
+      <section class="card" aria-labelledby="staff-care-title">
+        <h2 id="staff-care-title">{{ trainer ? 'Rutinas' : 'Planes nutricionales' }}</h2>
+        <p>{{ selectedName() }}</p>
+        @if (trainer) {
+          @if (!showRoutineForm()) {
+            <button class="action" [disabled]="operation.busy()" (click)="editRoutine(null)">
+              Nueva rutina
+            </button>
+          }
+          @if (showRoutineForm()) {
+            <form (submit)="saveRoutine($event)">
+              <fieldset [disabled]="operation.busy()">
+                <label
+                  >Nombre de la rutina
+                  <input name="name" required maxlength="120" [value]="editedRoutine()?.name ?? ''"
+                /></label>
+                <label
+                  >Objetivo
+                  <textarea
+                    name="goal"
+                    required
+                    maxlength="500"
+                    [value]="editedRoutine()?.goal ?? ''"
+                  ></textarea>
+                </label>
+                <div class="form-grid">
+                  <label
+                    >Inicio
+                    <input
+                      name="startsOn"
+                      type="date"
+                      required
+                      [value]="editedRoutine()?.startsOn ?? today"
+                  /></label>
+                  <label
+                    >Fin <input name="endsOn" type="date" [value]="editedRoutine()?.endsOn ?? ''"
+                  /></label>
+                </div>
+                @for (row of exerciseRows(); track $index; let index = $index) {
+                  <div
+                    #exerciseRow
+                    class="exercise-row form-grid"
+                    (change)="captureExercise(index, exerciseRow)"
+                  >
+                    <label
+                      >Ejercicio
+                      <select [name]="'exercise-' + index" required>
+                        <option value="">Selecciona un ejercicio</option>
+                        @for (exercise of exercises(); track exercise.id) {
+                          <option [value]="exercise.id" [selected]="exercise.id === row.exerciseId">
+                            {{ exercise.name }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <label
+                      >Día
+                      <select [name]="'day-' + index">
+                        @for (day of weekdays; track day; let dayIndex = $index) {
+                          <option
+                            [value]="dayIndex + 1"
+                            [selected]="dayIndex + 1 === row.isoDayOfWeek"
+                          >
+                            {{ day }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <label
+                      >Series
+                      <input
+                        [name]="'sets-' + index"
+                        type="number"
+                        min="1"
+                        max="32767"
+                        required
+                        [value]="row.setCount"
+                    /></label>
+                    <label
+                      >Repeticiones
+                      <input
+                        [name]="'repetitions-' + index"
+                        type="number"
+                        min="1"
+                        max="32767"
+                        [value]="row.repetitionCount ?? ''"
+                    /></label>
+                    <label
+                      >Duración (s)
+                      <input
+                        [name]="'duration-' + index"
+                        type="number"
+                        min="1"
+                        max="2147483647"
+                        [value]="row.durationSeconds ?? ''"
+                    /></label>
+                    <label
+                      >Descanso (s)
+                      <input
+                        [name]="'rest-' + index"
+                        type="number"
+                        min="0"
+                        max="2147483647"
+                        required
+                        [value]="row.restSeconds"
+                    /></label>
+                    @if (exerciseRows().length > 1) {
+                      <button
+                        class="action secondary small"
+                        type="button"
+                        (click)="removeExerciseRow(index)"
+                      >
+                        Quitar ejercicio
+                      </button>
+                    }
+                  </div>
+                }
+                <div class="actions">
+                  <button
+                    class="action secondary"
+                    type="button"
+                    [disabled]="exerciseRows().length >= 200"
+                    (click)="addExerciseRow()"
+                  >
+                    Añadir ejercicio
+                  </button>
+                  <button class="action" type="submit">Guardar rutina</button>
+                  <button
+                    class="action secondary"
+                    type="button"
+                    (click)="showRoutineForm.set(false)"
+                  >
+                    Cancelar edición
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+          }
+          <ul class="record-list">
+            @for (routine of item.routines; track routine.id) {
+              <li>
+                <strong>{{ routine.name }}</strong>
+                <p>{{ routine.goal }}</p>
+                <p>{{ routine.exercises.length }} ejercicios</p>
+                @if (routine.trainerId === profile()?.id) {
+                  <button
+                    class="action secondary small"
+                    [disabled]="operation.busy()"
+                    (click)="editRoutine(routine)"
+                  >
+                    Editar rutina
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li>Sin rutinas asignadas.</li>
+            }
+          </ul>
+        } @else if (item.plans; as plans) {
+          @if (!showNutritionForm()) {
+            <button class="action" [disabled]="operation.busy()" (click)="editPlan(null)">
+              Nuevo plan nutricional
+            </button>
+          }
+          @if (showNutritionForm()) {
+            <form (submit)="savePlan($event)">
+              <fieldset [disabled]="operation.busy()">
+                <label
+                  >Título
+                  <input name="title" required maxlength="120" [value]="editedPlan()?.title ?? ''"
+                /></label>
+                <label
+                  >Orientaciones
+                  <textarea
+                    name="guidance"
+                    required
+                    maxlength="2000"
+                    [value]="editedPlan()?.guidance ?? ''"
+                  ></textarea>
+                </label>
+                <div class="form-grid">
+                  <label
+                    >Inicio
+                    <input
+                      name="startsOn"
+                      type="date"
+                      required
+                      [value]="editedPlan()?.startsOn ?? today"
+                  /></label>
+                  <label
+                    >Fin <input name="endsOn" type="date" [value]="editedPlan()?.endsOn ?? ''"
+                  /></label>
+                </div>
+                <label
+                  >Estado
+                  <select name="status" [value]="editedPlan()?.status ?? 'DRAFT'">
+                    <option value="DRAFT">Borrador</option>
+                    <option value="ACTIVE">Activo</option>
+                    <option value="ARCHIVED">Archivado</option>
+                  </select>
+                </label>
+                <div class="actions">
+                  <button class="action" type="submit">Guardar plan</button>
+                  <button
+                    class="action secondary"
+                    type="button"
+                    (click)="showNutritionForm.set(false)"
+                  >
+                    Cancelar edición
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+          }
+          <ul class="record-list">
+            @for (plan of plans; track plan.id) {
+              <li>
+                <strong>{{ plan.title }} · {{ nutritionLabels[plan.status] }}</strong>
+                <p>{{ plan.guidance }}</p>
+                @if (plan.nutritionistId === profile()?.id) {
+                  <button
+                    class="action secondary small"
+                    [disabled]="operation.busy()"
+                    (click)="editPlan(plan)"
+                  >
+                    Editar plan
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li>Sin planes asignados.</li>
+            }
+          </ul>
+        } @else {
+          <p>Administración debe habilitar nutrición para este cliente.</p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="staff-measurements-title">
+        <h2 id="staff-measurements-title">Mediciones</h2>
+        <form (submit)="addMeasurement($event)">
+          <fieldset [disabled]="operation.busy()">
+            <div class="form-grid">
+              <label
+                >Fecha <input name="measuredOn" type="date" required [max]="today" [value]="today"
+              /></label>
+              <label
+                >Peso (kg)
+                <input name="weightKg" type="number" required min="0.01" max="9999.99" step="0.01"
+              /></label>
+              <label
+                >Estatura (cm)
+                <input name="heightCm" type="number" required min="0.01" max="999.99" step="0.01"
+              /></label>
+              <label
+                >Masa muscular (kg)
+                <input name="muscleMassKg" type="number" min="0.01" max="9999.99" step="0.01"
+              /></label>
+            </div>
+            <button class="action" type="submit">Registrar medición</button>
+          </fieldset>
+        </form>
+        <ul class="record-list">
+          @for (record of item.measurements; track record.id) {
+            <li>
+              {{ record.measuredOn }} · {{ record.weightKg }} kg · {{ record.heightCm }} cm
+              @if (record.muscleMassKg !== null) {
+                · Masa muscular {{ record.muscleMassKg }} kg
+              }
+            </li>
+          } @empty {
+            <li>Sin mediciones registradas.</li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+</section>

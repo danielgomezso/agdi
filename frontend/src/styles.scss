@@ -13,27 +13,31 @@
   --vida-charcoal: #1e1e1e;
   --vida-white: #ffffff;
   --vida-off-white: #f5f5f5;
-
   font-family: var(--font-montserrat);
   color: var(--vida-charcoal);
   background: var(--vida-white);
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
 }
-
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+a {
+  color: inherit;
+}
 :focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 4px;
-}
-
-.brand-page {
-  display: grid;
-  align-content: center;
-  background: var(--brand-background);
-  color: var(--brand-text);
-  border-block-start: 0.35rem solid var(--brand-accent);
+  outline-offset: 3px;
 }
 
 .vida-page {
@@ -41,8 +45,12 @@ body {
   --brand-text: var(--vida-charcoal);
   --brand-accent: var(--vida-green);
   --brand-on-accent: var(--vida-charcoal);
-  --brand-accent-hover: var(--vida-white);
-  --brand-logo-surface: var(--vida-white);
+  --brand-accent-hover: #9af5c6;
+  --brand-card: var(--vida-white);
+  --brand-border: #d5ddd7;
+  --brand-muted: #526058;
+  --brand-alert: var(--vida-orange);
+  --brand-alert-surface: #fff1eb;
 }
 
 .agdi-page {
@@ -51,73 +59,355 @@ body {
   --brand-accent: var(--agdi-yellow);
   --brand-on-accent: var(--agdi-black);
   --brand-accent-hover: var(--agdi-light-yellow);
-  --brand-logo-surface: var(--agdi-white);
+  --brand-card: #171613;
+  --brand-border: #484436;
+  --brand-muted: #d0c9b1;
+  --brand-alert: var(--agdi-orange);
+  --brand-alert-surface: var(--agdi-light-orange);
+}
+
+.brand-page {
+  display: block;
+  min-width: 0;
+  background: var(--brand-background);
+  color: var(--brand-text);
+  border-block-start: 0.3rem solid var(--brand-accent);
+}
+
+.login-page {
+  display: grid;
+  align-content: center;
+  background: radial-gradient(ellipse at top right, #def7e8, var(--brand-background) 60%);
 }
 
 .brand-content {
-  box-sizing: border-box;
-  width: min(100%, 72rem);
+  width: min(100%, 75rem);
   margin-inline: auto;
-  padding: clamp(2rem, 8vw, 6rem) clamp(1rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem);
 
-  h1 {
-    margin-block: 1.5rem 0.75rem;
-    font-size: clamp(2rem, 7vw, 4rem);
-    font-weight: 800;
-    line-height: 1.1;
+  h1,
+  h2,
+  h3 {
+    line-height: 1.17;
   }
-
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+  }
+  h2 {
+    margin: 0 0 0.7rem;
+    font-size: clamp(1.2rem, 3vw, 1.55rem);
+    font-weight: 800;
+  }
+  h3 {
+    margin-block: 1.1rem 0.45rem;
+    font-size: 1rem;
+    font-weight: 650;
+  }
   p {
-    max-width: 55ch;
-    line-height: 1.6;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
   }
 }
 
 .brand-logo {
   display: block;
-  box-sizing: border-box;
-  width: min(100%, 15rem);
+  width: min(100%, 14rem);
   height: auto;
-  border-radius: 0.75rem;
-  background: var(--brand-logo-surface);
-  padding: 0.65rem;
+}
+
+.platform-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.65rem 0.3rem 0.4rem;
+  border: 1px solid var(--agdi-gold);
+  border-radius: 2rem;
+  background: var(--agdi-black);
+  color: var(--agdi-white);
+  font-size: 0.75rem;
+  font-weight: 650;
+  img {
+    object-fit: contain;
+    border-radius: 50%;
+    background: var(--agdi-white);
+  }
 }
 
 .actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .action {
   display: inline-block;
-  border: 2px solid var(--brand-accent);
+  justify-self: start;
+  max-width: 100%;
+  border: 1px solid var(--brand-accent);
   border-radius: 2rem;
-  padding: 0.7rem 1.2rem;
+  padding: 0.65rem 1rem;
   background: var(--brand-accent);
   color: var(--brand-on-accent);
-  font: inherit;
-  font-weight: 700;
+  font-weight: 750;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
 
+  &:focus-visible {
+    outline-color: var(--brand-text);
+  }
   &:hover:not(:disabled) {
     border-color: var(--brand-accent-hover);
     background: var(--brand-accent-hover);
     color: var(--brand-on-accent);
   }
-
-  &:focus-visible {
-    outline-color: var(--brand-text);
-  }
-
   &:disabled {
-    opacity: 0.65;
-    cursor: wait;
+    opacity: 0.55;
+    cursor: not-allowed;
   }
-
+  &.small {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.82rem;
+  }
   &.secondary {
     background: transparent;
     color: var(--brand-text);
+    border-color: var(--brand-border);
+  }
+  &.secondary:hover:not(:disabled) {
+    border-color: var(--brand-accent);
+  }
+}
+
+.card {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.7rem);
+  border: 1px solid var(--brand-border);
+  border-radius: 1rem;
+  background: var(--brand-card);
+}
+
+.card-grid,
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+
+.dashboard-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboard {
+  padding-block-start: clamp(1.5rem, 4vw, 3rem);
+  .page-heading {
+    margin-bottom: 1.5rem;
+  }
+  .page-heading p {
+    color: var(--brand-muted);
+  }
+  .card p {
+    margin-block: 0.65rem;
+  }
+  .card form + form {
+    margin-top: 1rem;
+  }
+}
+
+.agdi-page .page-heading {
+  padding: 1rem 1.25rem;
+  border-left: 0.3rem solid var(--agdi-orange);
+  border-radius: 0 1rem 1rem 0;
+  background: linear-gradient(110deg, #2c1d0e, var(--agdi-black) 75%);
+}
+
+fieldset {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.8rem;
+}
+
+label {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+label small {
+  color: var(--brand-muted);
+  font-weight: 500;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--brand-border);
+  border-radius: 0.55rem;
+  background: var(--brand-background);
+  color: var(--brand-text);
+  font-size: 0.95rem;
+}
+textarea {
+  resize: vertical;
+}
+.agdi-page input,
+.agdi-page select,
+.agdi-page textarea {
+  color-scheme: dark;
+}
+.age {
+  min-height: 1em;
+  color: var(--brand-muted);
+}
+
+.feedback {
+  padding: 0.75rem 1rem;
+  border-radius: 0.55rem;
+  font-weight: 650;
+  &.error {
+    background: var(--brand-alert-surface);
+    border-left: 0.25rem solid var(--brand-alert);
+    color: #2b160e;
+  }
+  &.success {
+    background: var(--brand-accent-hover);
+    color: var(--brand-on-accent);
+  }
+}
+
+.sticky-feedback {
+  position: sticky;
+  z-index: 1;
+  top: 0.5rem;
+}
+
+.membership-alert {
+  padding: 0.9rem 1rem;
+  border-left: 0.35rem solid var(--vida-orange);
+  border-radius: 0.6rem;
+  background: var(--brand-alert-surface);
+}
+
+.record-list {
+  list-style: none;
+  padding-inline-start: 0;
+  margin-block: 0.8rem;
+  li {
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--brand-border);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+}
+
+.nutrition-card {
+  border-top: 0.3rem solid var(--vida-green);
+}
+.client-picker {
+  max-width: 35rem;
+  margin-bottom: 1rem;
+}
+.service-check {
+  margin-top: 1rem;
+}
+.service-check summary {
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+}
+.exercise-row {
+  border: 1px solid var(--brand-border);
+  border-radius: 0.6rem;
+  padding: 0.75rem;
+}
+
+.landing-hero {
+  background: var(--vida-charcoal);
+  color: var(--vida-white);
+}
+.landing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+  img {
+    width: 100%;
+    height: auto;
+    border-radius: 1rem;
+  }
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.landing-hero .action:focus-visible {
+  outline-color: var(--vida-white);
+}
+.public-details .card-grid + h2 {
+  margin-top: 2rem;
+}
+.public-details .card h3 {
+  margin-top: 0;
+}
+.fine-print {
+  color: var(--brand-muted);
+  font-size: 0.85rem;
+}
+
+.branch-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 750;
+  &::before {
+    content: '';
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: var(--vida-orange);
+  }
+  &.open::before {
+    background: var(--vida-green);
+    animation: open-pulse 2.5s infinite;
+  }
+}
+
+@keyframes open-pulse {
+  0% {
+    box-shadow: 0 0 0 0 #00e67680;
+  }
+  75%,
+  100% {
+    box-shadow: 0 0 0 0.4rem #00e67600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
+  }
+  .branch-status.open::before {
+    animation: none;
   }
 }

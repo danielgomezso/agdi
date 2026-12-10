@@ -1,55 +1,128 @@
 :host {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
 }
 
-header {
-  background: var(--agdi-black);
-  color: var(--agdi-white);
+.site-header {
+  border-bottom: 1px solid #e3e8e4;
+  background: var(--vida-white);
+  color: var(--vida-charcoal);
 }
 
 nav {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  max-width: 72rem;
-  margin: auto;
-  padding: 0.85rem clamp(1rem, 4vw, 3rem);
+  gap: 0.5rem 1rem;
+  width: min(100%, 75rem);
+  margin-inline: auto;
+  padding: 0.6rem clamp(1rem, 4vw, 3rem);
 }
 
-nav a {
-  color: inherit;
-  padding-block: 0.35rem;
-  text-underline-offset: 0.3em;
+.header-logo {
+  display: block;
+  border-radius: 0.55rem;
+  background: var(--vida-white);
+  padding: 0.25rem 0.5rem;
+  img {
+    display: block;
+    height: auto;
+  }
+  .agdi-logo {
+    display: none;
+  }
+}
 
-  &:not(.active):not(:hover) {
-    text-decoration: none;
+.navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+
+  a {
+    color: inherit;
+    font-weight: 700;
+    text-underline-offset: 0.3em;
+    &:not(.active):not(:hover) {
+      text-decoration: none;
+    }
+  }
+}
+
+.nav-button {
+  border: 1px solid currentColor;
+  border-radius: 2rem;
+  padding: 0.45rem 0.75rem;
+  background: transparent;
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.demo-reset {
+  background: var(--vida-off-white);
+  border-color: #b5c0b9;
+}
+
+:host:has(.agdi-page) {
+  .site-header {
+    background: var(--agdi-black);
+    border-color: #3a3a3a;
+    color: var(--agdi-white);
+    .vida-logo {
+      display: none;
+    }
+    .agdi-logo {
+      display: block;
+    }
+  }
+
+  .demo-reset {
+    background: var(--agdi-yellow);
+    color: var(--agdi-black);
+    border-color: var(--agdi-yellow);
   }
 }
 
 main {
   display: grid;
+  flex: 1;
 }
 
 router-outlet {
   display: none;
 }
 
-footer {
+.global-notice {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.65rem;
-  padding: 1rem;
-  background: var(--agdi-black);
-  color: var(--agdi-white);
-  font-size: 0.8rem;
+  gap: 1rem;
+  padding: 0.4rem 1rem;
+  background: var(--vida-green);
+  color: var(--vida-charcoal);
   font-weight: 600;
 
-  img {
-    object-fit: contain;
-    border-radius: 50%;
-    background: var(--agdi-white);
+  button {
+    padding-block: 0.15rem;
+    font-size: 1.1rem;
   }
+}
+
+footer {
+  display: grid;
+  justify-items: center;
+  padding: 1rem;
+  border-top: 1px solid #e0e0e0;
+  background: var(--agdi-off-white);
+}
+
+:host:has(.login-page) footer {
+  display: none;
 }

@@ -1,24 +1,50 @@
-<header>
+<header class="site-header">
   <nav aria-label="Navegación principal">
-    <a
-      routerLink="/"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      ariaCurrentWhenActive="page"
-      >Inicio</a
-    >
-    <a routerLink="/portal" routerLinkActive="active" ariaCurrentWhenActive="page"
-      >Portal del cliente</a
-    >
-    <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Administración</a>
+    <a routerLink="/" class="header-logo">
+      <img
+        class="vida-logo"
+        src="brand/vida-fitness-logo.png"
+        alt="Inicio · Vida Fitness Gimnasio"
+        width="150"
+      />
+      <img
+        class="agdi-logo"
+        src="brand/agdi-logo.png"
+        alt="Inicio · AGDI, Administrador y Gestor de Gimnasios"
+        width="150"
+      />
+    </a>
+    <div class="navigation">
+      @if (role(); as activeRole) {
+        <a [routerLink]="workspace()" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+          roleLabels[activeRole]
+        }}</a>
+        <button class="nav-button" type="button" (click)="signOut()">Cerrar sesión</button>
+      } @else {
+        <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Acceder</a>
+      }
+      @if (useMock) {
+        <button class="nav-button demo-reset" type="button" (click)="resetDemo()">
+          Reiniciar datos de demo
+        </button>
+      }
+    </div>
   </nav>
 </header>
+@if (notice()) {
+  <div class="global-notice" role="status">
+    {{ notice() }}
+    <button type="button" class="nav-button" (click)="notice.set('')" aria-label="Cerrar aviso">
+      ×
+    </button>
+  </div>
+}
 
-<main>
-  <router-outlet />
-</main>
+<main><router-outlet /></main>
 
 <footer>
-  <img src="brand/agdi-mark.png" alt="" width="30" height="30" />
-  <span>Powered by AGDI</span>
+  <div class="platform-seal">
+    <img src="brand/agdi-mark.png" alt="" width="26" height="26" />
+    <span>Powered by AGDI</span>
+  </div>
 </footer>

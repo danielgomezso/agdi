@@ -1,67 +1,198 @@
 import { Component, inject, signal } from '@angular/core';
-import { StatusService } from './status.service';
+import { credentials, formData, person, registration } from './core/form-data';
+import { GymApi, Operation } from './core/gym-api';
+import {
+  coveredThisMonth,
+  formatAmount,
+  membershipLabels,
+  overdueModes,
+  paymentLabels,
+  paymentMethods,
+  requestLabels,
+  requestTitle,
+} from './core/labels';
+import {
+  Billing,
+  Branch,
+  ChangeRequest,
+  MembershipPackage,
+  NutritionAccess,
+  OverdueOverride,
+  PaymentMethod,
+  Profile,
+  StaffRole,
+} from './core/models';
+import { RegistrationFields } from './registration-fields';
 
 @Component({
+  imports: [RegistrationFields],
   host: { class: 'brand-page agdi-page' },
-  template: `
-    <section class="brand-content">
-      <img
-        class="brand-logo"
-        src="brand/agdi-logo.png"
-        alt="AGDI, Administrador y Gestor de Gimnasios"
-      />
-      <h1>Administración</h1>
-      @if (statusService.useMock) {
-        <p>Modo demostración. Comprobaciones en esta sesión: {{ demoChecks() }}.</p>
-      }
-      <div class="actions">
-        <button class="action" type="button" [disabled]="checking()" (click)="checkStatus()">
-          Comprobar servicio
-        </button>
-        @if (statusService.useMock) {
-          <button
-            class="action secondary"
-            type="button"
-            [disabled]="checking()"
-            (click)="resetDemo()"
-          >
-            Reiniciar demo
-          </button>
-        }
-      </div>
-      <p role="status">{{ message() }}</p>
-    </section>
-  `,
+  templateUrl: './administration.html',
 })
 export class Administration {
-  protected readonly statusService = inject(StatusService);
-  protected readonly checking = signal(false);
-  protected readonly demoChecks = signal(this.statusService.getDemoChecks());
-  protected readonly message = signal('');
+  private readonly api = inject(GymApi);
+  protected readonly loadOperation = new Operation();
+  protected readonly billingOperation = new Operation();
+  protected readonly operation = new Operation();
+  protected readonly serviceCheck = new Operation();
+  protected readonly profile = signal<Profile | null>(null);
+  protected readonly clients = signal<Profile[]>([]);
+  protected readonly branches = signal<Branch[]>([]);
+  protected readonly packages = signal<MembershipPackage[]>([]);
+  protected readonly requests = signal<ChangeRequest[]>([]);
+  protected readonly selectedClient = signal(0);
+  protected readonly details = signal<{ billing: Billing; nutrition: NutritionAccess } | null>(
+    null,
+  );
+  protected readonly paymentMethods = paymentMethods;
+  protected readonly overdueModes = overdueModes;
+  protected readonly membershipLabels = membershipLabels;
+  protected readonly paymentLabels = paymentLabels;
+  protected readonly requestTitle = requestTitle;
+  protected readonly requestLabels = requestLabels;
+  protected readonly formatAmount = formatAmount;
+  protected readonly coveredThisMonth = coveredThisMonth;
 
-  protected async checkStatus(): Promise<void> {
-    this.checking.set(true);
-    this.message.set('Comprobando el servicio…');
-    try {
-      const { available } = await this.statusService.check();
-      this.demoChecks.set(this.statusService.getDemoChecks());
-      if (available) {
-        this.message.set(
-          this.statusService.useMock ? 'Demo disponible.' : 'API y base de datos disponibles.',
-        );
-      } else {
-        this.message.set('El servicio no está disponible.');
-      }
-    } catch {
-      this.message.set('El servicio no está disponible.');
-    } finally {
-      this.checking.set(false);
-    }
+  constructor() {
+    void this.load();
   }
 
-  protected resetDemo(): void {
-    this.statusService.resetDemo();
-    this.demoChecks.set(0);
-    this.message.set('Demostración reiniciada.');
+  protected load(): Promise<void> {
+    return this.loadOperation.run(async () => {
+      const [profile, clients, branches, packages, requests] = await Promise.all([
+        this.api.profile(),
+        this.api.clients(),
+        this.api.branches(),
+        this.api.packages(),
+        this.api.changeRequests(true),
+      ]);
+      this.profile.set(profile);
+      this.clients.set(clients);
+      this.branches.set(branches);
+      this.packages.set(packages);
+      this.requests.set(requests);
+    });
+  }
+
+  protected clientName(id: number): string {
+    const client = this.clients().find((item) => item.id === id);
+    return client ? `${client.firstName} ${client.lastName}` : 'Cliente';
+  }
+
+  protected targetName(request: ChangeRequest): string {
+    const collection = request.type === 'BRANCH' ? this.branches() : this.packages();
+    return collection.find((item) => item.id === request.targetId)?.name ?? 'Destino';
+  }
+
+  protected selectClient(value: string): void {
+    this.selectedClient.set(Number(value));
+    void this.loadDetails();
+  }
+
+  protected loadDetails(): Promise<void> {
+    return this.billingOperation.run(async () => {
+      this.details.set(null);
+      const id = this.selectedClient();
+      if (!id) return;
+      const [billing, nutrition] = await Promise.all([
+        this.api.billing(id),
+        this.api.clientNutrition(id),
+      ]);
+      this.details.set({ billing, nutrition });
+    });
+  }
+
+  protected recordPayment(event: SubmitEvent): void {
+    const data = formData(event);
+    void this.operation.run(async () => {
+      const id = this.selectedClient();
+      await this.api.recordPayment(id, data.get('method') as PaymentMethod);
+      this.operation.notice.set('Pago registrado.');
+      await this.loadDetails();
+    });
+  }
+
+  protected setOverride(event: SubmitEvent): void {
+    const data = formData(event);
+    void this.operation.run(async () => {
+      const billing = await this.api.setOverride(
+        this.selectedClient(),
+        data.get('mode') as OverdueOverride,
+      );
+      this.details.update((details) => details && { ...details, billing });
+      this.operation.notice.set('Restricciones actualizadas.');
+    });
+  }
+
+  protected setNutrition(enabled: boolean): void {
+    void this.operation.run(async () => {
+      const nutrition = await this.api.setNutrition(this.selectedClient(), enabled);
+      this.details.update((details) => details && { ...details, nutrition });
+      this.operation.notice.set('Acceso a nutrición actualizado.');
+    });
+  }
+
+  protected review(id: number, approved: boolean): void {
+    void this.operation.run(async () => {
+      const request = await this.api.reviewChange(id, approved);
+      this.requests.update((items) => items.map((item) => (item.id === id ? request : item)));
+      this.operation.notice.set(approved ? 'Solicitud aprobada.' : 'Solicitud rechazada.');
+      if (approved && this.selectedClient() === request.clientId) await this.loadDetails();
+    });
+  }
+
+  protected setClosure(branch: Branch): void {
+    void this.operation.run(async () => {
+      const changed = await this.api.setClosure(branch.id, !branch.exceptionallyClosed);
+      this.branches.update((items) =>
+        items.map((item) => (item.id === changed.id ? changed : item)),
+      );
+      this.operation.notice.set(
+        changed.exceptionallyClosed
+          ? 'Cierre excepcional aplicado.'
+          : 'Horario habitual restablecido.',
+      );
+    });
+  }
+
+  protected createClient(event: SubmitEvent): void {
+    const data = formData(event);
+    const form = event.currentTarget as HTMLFormElement;
+    void this.operation.run(async () => {
+      const client = await this.api.createClient(registration(data));
+      this.clients.update((clients) => [...clients, client]);
+      form.reset();
+      this.operation.notice.set('Cliente registrado.');
+    });
+  }
+
+  protected createStaff(event: SubmitEvent): void {
+    const data = formData(event);
+    const form = event.currentTarget as HTMLFormElement;
+    void this.operation.run(async () => {
+      const { firstName, lastName } = person(data);
+      const login = credentials(data);
+      if (!login.password.trim() || login.password.length < 12)
+        throw new Error('Usa al menos 12 caracteres para la contraseña.');
+      await this.api.createStaff({
+        firstName,
+        lastName,
+        ...login,
+        role: data.get('role') as StaffRole,
+        branchId: Number(data.get('branchId')),
+      });
+      form.reset();
+      this.operation.notice.set('Cuenta del personal creada.');
+    });
+  }
+
+  protected checkStatus(): void {
+    void this.serviceCheck.run(async () => {
+      const { available } = await this.api.status();
+      if (!available) throw new Error('El servicio no está disponible.');
+      this.serviceCheck.notice.set(
+        this.api.useMock ? 'Demo disponible.' : 'API y base de datos disponibles.',
+      );
+    });
   }
 }
