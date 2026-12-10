@@ -14,6 +14,7 @@ import {
   NutritionPlan,
   Schedule,
   Role,
+  PersonalRoutineDay,
 } from './models';
 
 export interface DemoAccount extends Omit<Profile, 'age'> {
@@ -32,7 +33,7 @@ export interface DemoState {
   nextId: number;
   accounts: DemoAccount[];
   branches: Branch[];
-  packages: (MembershipPackage & { price: number })[];
+  packages: MembershipPackage[];
   memberships: DemoMembership[];
   reservations: (Reservation & { clientId: number })[];
   changes: ChangeRequest[];
@@ -41,6 +42,7 @@ export interface DemoState {
   nutritionPlans: NutritionPlan[];
   measurements: (Measurement & { clientId: number })[];
   landing: LandingContent;
+  personalRoutines?: Record<number, PersonalRoutineDay[]>;
 }
 
 export const demoAccounts = [
@@ -54,7 +56,7 @@ export const demoAccounts = [
 export type DemoAccountId = (typeof demoAccounts)[number]['id'];
 export const demoPassword = 'VidaFitnessDemo!';
 
-const landing: LandingContent = {
+export const demoLanding: LandingContent = {
   gymName: 'Vida Fitness',
   hero: {
     title: 'Tu espacio para entrenar',
@@ -68,7 +70,43 @@ const landing: LandingContent = {
   },
   buttons: { plans: 'Ver planes', branches: 'Sedes', portal: 'Ir al portal del cliente' },
   demoNotice: 'Vida Fitness es un gimnasio ficticio de la demostración de AGDI.',
+  benefits:
+    'Entrenamiento guiado|Nuestro equipo te ayuda a empezar y mejorar tu técnica.;Cupos reservables|Elige con anticipación un horario en tu sede.;Seguimiento personal|Consulta tus rutinas y tus avances desde el portal.',
+  story: {
+    mission: 'Hacer del movimiento un hábito accesible y acompañarte en cada etapa.',
+    vision: 'Construir una comunidad que disfrute entrenar y cuide su bienestar a largo plazo.',
+    values: 'Respeto, constancia, inclusión y trabajo en equipo.',
+    team: 'Diego Solano Ruiz|Entrenador en Escazú|Te acompaña a ganar fuerza con una técnica sólida.;Valeria Rojas León|Entrenadora en Heredia|Te ayuda a encontrar una rutina que disfrutes.;Andrea Chaves Soto|Nutricionista|Te orienta para crear hábitos que acompañen tu entrenamiento.',
+  },
+  contact: {
+    email: 'hola@vidafitness.example',
+    instagramUrl: 'https://www.instagram.com/',
+    facebookUrl: 'https://www.facebook.com/',
+  },
 };
+
+export const demoTrainingRules = [
+  {
+    code: 'WARM_UP',
+    title: 'Empieza con un calentamiento',
+    instructions: 'Dedica de cinco a diez minutos a moverte a ritmo suave antes de tus series.',
+  },
+  {
+    code: 'TECHNIQUE',
+    title: 'Cuida la técnica',
+    instructions: 'Pide al entrenador que revise tu ejecución si tienes dudas.',
+  },
+  {
+    code: 'REST',
+    title: 'Respeta el descanso entre series',
+    instructions: 'Usa las pausas de tu rutina para recuperarte.',
+  },
+  {
+    code: 'HYDRATION',
+    title: 'Ten agua a mano',
+    instructions: 'Lleva tu botella y aprovecha los descansos para hidratarte.',
+  },
+];
 
 function schedules(opensAt: string, closesAt: string, saturdayCloses: string): Schedule[] {
   return [
@@ -146,7 +184,8 @@ export function createDemoState(): DemoState {
 
   return {
     nextId: 100,
-    landing: structuredClone(landing),
+    landing: structuredClone(demoLanding),
+    personalRoutines: {},
     branches: [
       branch(
         1,
@@ -170,6 +209,7 @@ export function createDemoState(): DemoState {
         description: 'Entrenamiento en tu sede y orientación inicial.',
         durationDays: 30,
         price: 22000,
+        currencyCode: 'CRC',
       },
       {
         id: 2,
@@ -177,6 +217,7 @@ export function createDemoState(): DemoState {
         description: 'Acceso a ambas sedes, rutina personalizada y seguimiento nutricional.',
         durationDays: 30,
         price: 38500,
+        currencyCode: 'CRC',
       },
       {
         id: 3,
@@ -184,6 +225,7 @@ export function createDemoState(): DemoState {
         description: 'Tres meses de acceso a ambas sedes, evaluación y rutina guiada.',
         durationDays: 90,
         price: 59000,
+        currencyCode: 'CRC',
       },
     ],
     accounts: [
@@ -358,6 +400,8 @@ export function createDemoState(): DemoState {
         title: 'Hábitos para acompañar tu entrenamiento',
         guidance:
           'Planifica tus comidas con anticipación. Alterna frutas y vegetales de temporada y lleva agua al gimnasio.',
+        allowedFoods: 'Frutas de temporada, vegetales, legumbres y cereales integrales.',
+        restrictedFoods: 'Bebidas azucaradas y meriendas ultraprocesadas de consumo frecuente.',
         startsOn: monthStart,
         endsOn: null,
         status: 'ACTIVE',

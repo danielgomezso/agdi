@@ -44,7 +44,8 @@ class Profiles {
 
     List<ProfileDtos.RegistrationPackage> registrationPackages() {
         return packages.findByAvailableTrueOrderByName().stream().map(plan ->
-                new ProfileDtos.RegistrationPackage(plan.id, plan.name, plan.description, plan.durationDays)).toList();
+                new ProfileDtos.RegistrationPackage(plan.id, plan.name, plan.description, plan.durationDays,
+                        plan.price, plan.currencyCode)).toList();
     }
 
     @Transactional

@@ -21,7 +21,16 @@
         }}</a>
         <button class="nav-button" type="button" (click)="signOut()">Cerrar sesión</button>
       } @else {
-        <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Acceder</a>
+        <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page"
+          >Iniciar sesión</a
+        >
+        <a
+          class="register-link"
+          routerLink="/register"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          >Registrarse</a
+        >
       }
       @if (useMock) {
         <button class="nav-button demo-reset" type="button" (click)="resetDemo()">

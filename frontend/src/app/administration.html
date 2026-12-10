@@ -115,6 +115,10 @@
 
       <section class="card" aria-labelledby="review-title">
         <h2 id="review-title">Solicitudes de cambio</h2>
+        <p role="status">
+          {{ pendingRequests() }}
+          {{ pendingRequests() === 1 ? 'solicitud pendiente' : 'solicitudes pendientes' }}
+        </p>
         <ul class="record-list">
           @for (request of requests(); track request.id) {
             <li>

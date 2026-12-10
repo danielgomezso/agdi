@@ -201,6 +201,8 @@ export class Staff {
         {
           title: readText(data, 'title'),
           guidance: readText(data, 'guidance'),
+          allowedFoods: readText(data, 'allowedFoods'),
+          restrictedFoods: readText(data, 'restrictedFoods'),
           startsOn: readText(data, 'startsOn'),
           endsOn: readText(data, 'endsOn') || null,
           status: data.get('status') as NutritionStatus,

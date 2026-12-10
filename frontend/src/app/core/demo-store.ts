@@ -7,6 +7,7 @@ import {
   demoAccounts,
   DemoAccountId,
   demoPassword,
+  demoLanding,
   DemoState,
 } from './demo-data';
 import {
@@ -255,6 +256,7 @@ export class DemoStore {
 
   updateProfile(input: PersonInput): Profile {
     const actor = this.actor('CLIENT');
+    this.requireCurrentMembership();
     requireDemo(
       input.firstName.trim() && input.lastName.trim(),
       'Completa el nombre y los apellidos.',
@@ -286,11 +288,45 @@ export class DemoStore {
   }
 
   landing() {
-    return this.state.landing;
+    return { ...demoLanding, ...this.state.landing };
+  }
+
+  personalRoutine() {
+    const actor = this.actor('CLIENT');
+    return this.state.personalRoutines?.[actor.id] ?? [];
+  }
+
+  savePersonalRoutine(isoDayOfWeek: number, exercises: string) {
+    const actor = this.actor('CLIENT');
+    this.requireCurrentMembership();
+    requireDemo(
+      Number.isInteger(isoDayOfWeek) &&
+        isoDayOfWeek >= 1 &&
+        isoDayOfWeek <= 7 &&
+        exercises.length <= 2000,
+      'Revisa el día y el contenido de tu rutina.',
+    );
+    return this.mutate((state) => {
+      const entry = { isoDayOfWeek, exercises: exercises.trim() };
+      const days = this.personalRoutine().filter((item) => item.isoDayOfWeek !== isoDayOfWeek);
+      if (entry.exercises) days.push(entry);
+      (state.personalRoutines ??= {})[actor.id] = days;
+      return entry;
+    });
+  }
+
+  private requireCurrentMembership(): void {
+    requireDemo(
+      this.billing().status !== 'OVERDUE',
+      'Regulariza tu membresía para guardar cambios.',
+    );
   }
 
   packages() {
-    return this.state.packages.map(({ price, ...plan }) => plan);
+    return this.state.packages.map((plan) => ({
+      ...plan,
+      currencyCode: plan.currencyCode ?? 'CRC',
+    }));
   }
 
   branches(): Branch[] {

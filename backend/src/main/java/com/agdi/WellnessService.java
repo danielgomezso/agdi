@@ -138,6 +138,8 @@ class WellnessService {
         plan.nutritionistId = resolveNutritionist(actor, client, plan, input.nutritionistId());
         plan.title = input.title().strip();
         plan.guidance = input.guidance().strip();
+        if (input.allowedFoods() != null) plan.allowedFoods = input.allowedFoods().strip();
+        if (input.restrictedFoods() != null) plan.restrictedFoods = input.restrictedFoods().strip();
         plan.startsOn = input.startsOn();
         plan.endsOn = input.endsOn();
         plan.status = input.status();

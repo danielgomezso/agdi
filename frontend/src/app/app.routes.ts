@@ -10,6 +10,12 @@ export const routes: Routes = [
   { path: '', component: Landing, title: 'Vida Fitness' },
   { path: 'login', component: Login, title: 'Acceso | Vida Fitness' },
   {
+    path: 'register',
+    component: Login,
+    title: 'Registro | Vida Fitness',
+    data: { registering: true },
+  },
+  {
     path: 'portal',
     component: Portal,
     title: 'Portal del cliente | Vida Fitness',

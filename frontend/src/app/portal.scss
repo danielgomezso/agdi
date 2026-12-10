@@ -1,0 +1,105 @@
+.page-heading {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border-radius: 1rem;
+  background: var(--vida-charcoal);
+  color: var(--vida-white);
+
+  p {
+    color: var(--vida-green);
+  }
+}
+
+.membership-alert {
+  background: var(--vida-orange);
+  color: var(--vida-charcoal);
+  border: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+.week-navigation,
+.routine-days {
+  margin-block: 0.75rem;
+}
+
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  button {
+    display: grid;
+    gap: 0.25rem;
+    min-height: 4rem;
+    border-radius: 0.55rem;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  span {
+    font-weight: 500;
+  }
+
+  @media (max-width: 720px) {
+    grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  }
+}
+
+.reserve-action {
+  background: var(--vida-orange);
+  border-color: var(--vida-orange);
+}
+
+.exercise-steps {
+  padding-inline-start: 1.75rem;
+
+  li {
+    padding-block: 0.15rem;
+    border: 0;
+  }
+}
+
+.nutrition-text {
+  white-space: pre-line;
+}
+.hydration {
+  border-left: 0.25rem solid var(--vida-green);
+  padding: 0.75rem;
+  background: var(--vida-off-white);
+}
+
+.chart {
+  list-style: none;
+  padding: 0;
+
+  li {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0.6rem;
+    margin-block: 0.55rem;
+    font-size: 0.83rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    overflow: hidden;
+    height: 0.65rem;
+    border-radius: 1rem;
+    background: var(--vida-off-white);
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--vida-green);
+    }
+  }
+
+  &.muscle .bar span {
+    background: var(--vida-orange);
+  }
+}

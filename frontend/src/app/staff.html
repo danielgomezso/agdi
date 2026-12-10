@@ -228,6 +228,22 @@
                     [value]="editedPlan()?.guidance ?? ''"
                   ></textarea>
                 </label>
+                <label
+                  >Alimentos permitidos
+                  <textarea
+                    name="allowedFoods"
+                    maxlength="1000"
+                    [value]="editedPlan()?.allowedFoods ?? ''"
+                  ></textarea>
+                </label>
+                <label
+                  >Alimentos restringidos
+                  <textarea
+                    name="restrictedFoods"
+                    maxlength="1000"
+                    [value]="editedPlan()?.restrictedFoods ?? ''"
+                  ></textarea>
+                </label>
                 <div class="form-grid">
                   <label
                     >Inicio

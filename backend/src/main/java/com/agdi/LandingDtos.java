@@ -21,5 +21,10 @@ final class LandingDtos {
 
     record Buttons(String plans, String branches, String portal) {}
 
-    record Landing(String gymName, Section hero, Section about, Buttons buttons, String demoNotice) {}
+    record Story(String mission, String vision, String values, String team) {}
+
+    record Contact(String email, String instagramUrl, String facebookUrl) {}
+
+    record Landing(String gymName, Section hero, Section about, Buttons buttons, String demoNotice,
+                   String benefits, Story story, Contact contact) {}
 }

@@ -95,10 +95,12 @@ INSERT INTO training_rules (id, code, title, instructions, display_order) VALUES
     (3, 'REST', 'Respeta el descanso entre series', 'Usa las pausas de tu rutina para recuperarte y mantener la calidad de las repeticiones.', 3),
     (4, 'HYDRATION', 'Ten agua a mano', 'Lleva tu botella y aprovecha los descansos para hidratarte.', 4);
 
-INSERT INTO nutrition_plans (id, client_id, nutritionist_id, title, guidance, starts_on, ends_on, status) VALUES
+INSERT INTO nutrition_plans (id, client_id, nutritionist_id, title, guidance, allowed_foods, restricted_foods, starts_on, ends_on, status) VALUES
     (1, 5, 4, 'Hábitos para acompañar tu entrenamiento',
         'Planifica tus comidas con anticipación. Alterna frutas y vegetales de temporada y lleva agua al gimnasio. Registra qué horarios te resultan más cómodos y revísalos en la próxima consulta.',
-        '2026-12-01', '2026-12-30', 'ACTIVE');
+        'Frutas de temporada, vegetales, legumbres y cereales integrales.',
+        'Bebidas azucaradas y meriendas ultraprocesadas de consumo frecuente.',
+        '2026-12-01', NULL, 'ACTIVE');
 
 INSERT INTO slot_reservations (id, client_id, branch_id, reserved_for, starts_at, ends_at, status) VALUES
     (1, 5, 1, '2026-12-08', '18:30:00', '19:30:00', 'ATTENDED'),
@@ -115,6 +117,14 @@ INSERT INTO landing_config (config_key, config_value) VALUES
     ('hero_description', 'Entrena a tu ritmo en Escazú o Heredia. Nuestro equipo te acompaña desde tu primera sesión.'),
     ('about_title', 'Una comunidad que se mueve contigo'),
     ('about_description', 'Creamos Vida Fitness para que personas con distintos objetivos puedan entrenar en el mismo lugar, aprender juntas y celebrar sus avances.'),
+    ('benefits', 'Entrenamiento guiado|Nuestro equipo te ayuda a empezar y mejorar tu técnica.;Cupos reservables|Elige con anticipación un horario en tu sede.;Seguimiento personal|Consulta tus rutinas y tus avances desde el portal.'),
+    ('mission', 'Hacer del movimiento un hábito accesible y acompañarte en cada etapa.'),
+    ('vision', 'Construir una comunidad que disfrute entrenar y cuide su bienestar a largo plazo.'),
+    ('values', 'Respeto, constancia, inclusión y trabajo en equipo.'),
+    ('team', 'Diego Solano Ruiz|Entrenador en Escazú|Te acompaña a ganar fuerza con una técnica sólida.;Valeria Rojas León|Entrenadora en Heredia|Te ayuda a encontrar una rutina que disfrutes.;Andrea Chaves Soto|Nutricionista|Te orienta para crear hábitos que acompañen tu entrenamiento.'),
+    ('contact_email', 'hola@vidafitness.example'),
+    ('instagram_url', 'https://www.instagram.com/'),
+    ('facebook_url', 'https://www.facebook.com/'),
     ('plans_button_label', 'Ver planes'),
     ('branches_button_label', 'Sedes'),
     ('portal_button_label', 'Ir al portal del cliente'),

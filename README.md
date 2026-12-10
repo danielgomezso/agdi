@@ -19,6 +19,12 @@ Instala Java 21 y una versión de Node.js [compatible con Angular 22](https://an
 
 La demo conserva el estado de Vida Fitness en `sessionStorage` al recargar la misma pestaña. **Reiniciar datos de demo** restaura los datos iniciales y cierra la sesión de esa pestaña.
 
+## Landing y portal de Vida Fitness
+
+La landing lee el CMS desde `/api/landing`. Para editar su contenido en el backend local, usa `/api/admin/landing/entries` con una sesión de administración. En `benefits`, separa las fichas con punto y coma y escribe cada una como `Título|Descripción`. En `team`, usa `Nombre|Puesto|Descripción`. Las sedes y sus horarios se leen del catálogo, y los mapas de la demo señalan las zonas de las sedes ficticias. Los enlaces a Instagram y Facebook apuntan inicialmente a las páginas principales de cada red.
+
+El cliente guarda su propia rutina por día en `/api/profile/personal-routine/{dia}`. El administrador recibe las solicitudes de cambio en la lista de pendientes del panel. Cuando el estado es `OVERDUE`, el portal pone la ficha y el estado de cuenta en modo de consulta y desactiva las reservas y la edición de la rutina personal. La nutrición se muestra al habilitarla y el plan se consulta tal como lo publica el profesional.
+
 ## API de la Etapa 2
 
 H2 carga el esquema y los datos de demostración de `database/` en cada arranque. Para habilitar el acceso de una cuenta de demostración, define su variable de entorno antes de iniciar el backend. Usa una contraseña de al menos 12 caracteres y hasta 72 bytes en UTF-8.

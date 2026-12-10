@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,10 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 class ProfileController {
     private final AuthService auth;
     private final Profiles profiles;
+    private final BillingService billing;
 
-    ProfileController(AuthService auth, Profiles profiles) {
+    ProfileController(AuthService auth, Profiles profiles, BillingService billing) {
         this.auth = auth;
         this.profiles = profiles;
+        this.billing = billing;
     }
 
     @PostMapping("/api/auth/login")
@@ -46,7 +49,9 @@ class ProfileController {
 
     @PutMapping("/api/profile")
     @PreAuthorize("hasRole('CLIENT')")
+    @Transactional
     ProfileDtos.Profile update(@AuthenticationPrincipal Actor actor, @Valid @RequestBody ProfileDtos.UpdateClient input) {
+        billing.requireCurrent(profiles.lockClient(actor.id()));
         return profiles.update(actor, input);
     }
 

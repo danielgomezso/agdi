@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { DemoAccountId } from './demo-data';
+import { DemoAccountId, demoTrainingRules } from './demo-data';
 import { DemoStore } from './demo-store';
 import {
   Billing,
@@ -22,6 +22,7 @@ import {
   OverdueOverride,
   Payment,
   PaymentMethod,
+  PersonalRoutineDay,
   PersonInput,
   Profile,
   Registration,
@@ -31,6 +32,7 @@ import {
   SlotWeek,
   StaffInput,
   Token,
+  TrainingRule,
 } from './models';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -204,6 +206,25 @@ export class GymApi {
   routines(clientId: number) {
     return this.request<Routine[]>('GET', `/clients/${clientId}/routines`, (demo) =>
       demo.routines(clientId),
+    );
+  }
+
+  trainingRules() {
+    return this.request<TrainingRule[]>('GET', '/training-rules', () => demoTrainingRules);
+  }
+
+  personalRoutine() {
+    return this.request<PersonalRoutineDay[]>('GET', '/profile/personal-routine', (demo) =>
+      demo.personalRoutine(),
+    );
+  }
+
+  savePersonalRoutine(day: number, exercises: string) {
+    return this.request<PersonalRoutineDay>(
+      'PUT',
+      `/profile/personal-routine/${day}`,
+      (demo) => demo.savePersonalRoutine(day, exercises),
+      { exercises },
     );
   }
 

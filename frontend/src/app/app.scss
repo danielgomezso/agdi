@@ -70,6 +70,13 @@ nav {
   border-color: #b5c0b9;
 }
 
+.register-link {
+  padding: 0.55rem 0.9rem;
+  border-radius: 2rem;
+  background: var(--vida-green);
+  color: var(--vida-charcoal);
+}
+
 :host:has(.agdi-page) {
   .site-header {
     background: var(--agdi-black);

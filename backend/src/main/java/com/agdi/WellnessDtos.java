@@ -38,13 +38,14 @@ final class WellnessDtos {
 
     record NutritionInput(@NotBlank @Size(max = 120) String title, @NotBlank @Size(max = 2000) String guidance,
                           @NotNull LocalDate startsOn, LocalDate endsOn, @NotNull NutritionStatus status,
-                          @Positive Long nutritionistId) {}
+                          @Positive Long nutritionistId, @Size(max = 1000) String allowedFoods,
+                          @Size(max = 1000) String restrictedFoods) {}
 
     record NutritionView(Long id, Long clientId, Long nutritionistId, String title, String guidance, LocalDate startsOn,
-                         LocalDate endsOn, NutritionStatus status) {
+                         LocalDate endsOn, NutritionStatus status, String allowedFoods, String restrictedFoods) {
         static NutritionView of(NutritionPlan plan) {
             return new NutritionView(plan.id, plan.clientId, plan.nutritionistId, plan.title, plan.guidance,
-                    plan.startsOn, plan.endsOn, plan.status);
+                    plan.startsOn, plan.endsOn, plan.status, plan.allowedFoods, plan.restrictedFoods);
         }
     }
 }
