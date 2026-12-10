@@ -28,8 +28,8 @@ class AttendanceController {
     @PostMapping("/api/attendance/check-in")
     @PreAuthorize("hasAnyRole('TRAINER', 'NUTRITIONIST')")
     @ResponseStatus(HttpStatus.CREATED)
-    AttendanceDtos.Shift checkIn(@AuthenticationPrincipal Actor actor) {
-        return attendance.checkIn(actor.id());
+    AttendanceDtos.Shift checkIn(@AuthenticationPrincipal Actor actor, @RequestParam(required = false) Long branchId) {
+        return attendance.checkIn(actor.id(), branchId);
     }
 
     @PostMapping("/api/attendance/check-out")

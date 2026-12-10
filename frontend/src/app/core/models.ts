@@ -16,7 +16,7 @@ export interface StaffInput extends LoginInput {
   firstName: string;
   lastName: string;
   role: StaffRole;
-  branchId: number;
+  branchIds: number[];
 }
 
 export interface Registration extends LoginInput, PersonInput {
@@ -38,6 +38,7 @@ export interface Profile {
   email: string;
   role: Role;
   branchId: number | null;
+  branchIds: number[];
   birthDate: string | null;
   age: number | null;
   joinedOn: string | null;
@@ -78,7 +79,7 @@ export interface StaffAccount {
   lastName: string;
   email: string;
   role: StaffRole;
-  branchId: number | null;
+  branchIds: number[];
   enabled: boolean;
 }
 

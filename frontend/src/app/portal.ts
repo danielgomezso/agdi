@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { OperationFeedback } from './core/operation-feedback';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BranchStatus } from './core/branch-status';
@@ -39,7 +40,7 @@ const portalViews = [
 ] as const;
 
 @Component({
-  imports: [RouterLink],
+  imports: [OperationFeedback, RouterLink],
   providers: [BranchStatus],
   host: { class: 'brand-page vida-page' },
   templateUrl: './portal.html',
@@ -57,6 +58,7 @@ export class Portal {
   protected readonly loadOperation = new Operation();
   protected readonly saveOperation = new Operation();
   protected readonly slotsOperation = new Operation();
+  protected readonly membershipFeedback = new Operation();
   protected readonly today = today();
   protected readonly bookingDate = signal(this.today);
   protected readonly selectedBranch = signal(0);
@@ -83,7 +85,6 @@ export class Portal {
   protected readonly homeBranch = computed(() =>
     this.branches().find((branch) => branch.id === this.profile()?.branchId),
   );
-  protected readonly overdue = computed(() => this.billing()?.status === 'OVERDUE');
   protected readonly accountRestricted = computed(() => Boolean(this.billing()?.restricted));
   protected readonly packages = signal<MembershipPackage[]>([]);
   protected readonly reservations = signal<Reservation[]>([]);
@@ -144,6 +145,14 @@ export class Portal {
   protected readonly latestBirthDate = addDays(this.today, -1);
 
   constructor() {
+    let previousView = this.activeView();
+    effect(() => {
+      const view = this.activeView();
+      if (previousView !== view) {
+        this.clearFeedback();
+        previousView = view;
+      }
+    });
     void this.api.landing().catch(() => undefined);
     void this.load();
   }
@@ -169,6 +178,14 @@ export class Portal {
         this.api.trainingRules(),
       ]);
       this.billing.set(billing);
+      if (billing.restricted) {
+        this.membershipFeedback.showNotice(
+          billing.status === 'OVERDUE'
+            ? 'Tu membresía tiene un pago pendiente. Regulariza tu pago para volver a reservar cupos y editar tu rutina personal.'
+            : 'Tu cuenta tiene restricciones. Contacta a administración para revisar tu membresía.',
+          'warning',
+        );
+      }
       this.branches.set(branches);
       this.packages.set(packages);
       this.reservations.set(reservations);
@@ -201,7 +218,15 @@ export class Portal {
     });
   }
 
+  protected clearFeedback(): void {
+    this.loadOperation.clear();
+    this.saveOperation.clear();
+    this.slotsOperation.clear();
+    this.membershipFeedback.clear();
+  }
+
   protected setBranch(id: string): void {
+    this.clearFeedback();
     this.selectedBranch.set(Number(id));
     void this.loadSlots();
   }
@@ -256,7 +281,7 @@ export class Portal {
         delete next[day];
         return next;
       });
-      this.saveOperation.notice.set('Rutina personal guardada.');
+      this.saveOperation.showNotice('Rutina personal guardada.');
     });
   }
 
@@ -265,7 +290,7 @@ export class Portal {
     if (this.accountRestricted()) return;
     void this.saveOperation.run(async () => {
       this.profile.set(await this.api.updateProfile(person(data)));
-      this.saveOperation.notice.set('Perfil actualizado.');
+      this.saveOperation.showNotice('Perfil actualizado.');
     });
   }
 
@@ -283,7 +308,7 @@ export class Portal {
         ...items.filter((item) => item.id !== reservation.id),
       ]);
       await this.loadSlots();
-      this.saveOperation.notice.set('Reserva confirmada.');
+      this.saveOperation.showNotice('Reserva confirmada.');
     });
   }
 
@@ -304,7 +329,7 @@ export class Portal {
         items.map((item) => (item.id === id ? { ...item, status: 'CANCELLED' } : item)),
       );
       await this.loadSlots();
-      this.saveOperation.notice.set('Reserva cancelada.');
+      this.saveOperation.showNotice('Reserva cancelada.');
     });
   }
 
@@ -321,7 +346,7 @@ export class Portal {
       this.changes.update((items) => [request, ...items]);
       form.reset();
       this.requestType.set('BRANCH');
-      this.saveOperation.notice.set('Solicitud enviada a administración.');
+      this.saveOperation.showNotice('Solicitud enviada a administración.');
     });
   }
 }

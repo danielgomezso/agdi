@@ -1,8 +1,10 @@
 package com.agdi;
 
 import java.time.LocalDate;
+import java.util.List;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Positive;
@@ -26,7 +28,7 @@ final class ProfileDtos {
                              @NotBlank @Size(max = 100) String lastName,
                              @NotBlank @Email @Size(max = 254) String email,
                              @NotBlank @Size(min = 12, max = 72) String password,
-                             @NotNull Role role, @NotNull @Positive Long branchId) {}
+                             @NotNull Role role, @NotEmpty List<@NotNull @Positive Long> branchIds) {}
 
     record UpdateClient(@NotBlank @Size(max = 80) String firstName,
                         @NotBlank @Size(max = 100) String lastName,
@@ -35,7 +37,7 @@ final class ProfileDtos {
     record Token(String accessToken, String tokenType, long expiresIn, Role role) {}
 
     record Profile(Long id, String firstName, String lastName, String email, Role role, Long branchId,
-                   LocalDate birthDate, Integer age, LocalDate joinedOn) {}
+                   List<Long> branchIds, LocalDate birthDate, Integer age, LocalDate joinedOn) {}
 
     record RegistrationPackage(Long id, String name, String description, int durationDays,
                                java.math.BigDecimal price, String currencyCode) {}

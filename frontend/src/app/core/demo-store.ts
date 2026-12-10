@@ -93,8 +93,15 @@ export class DemoStore {
       const saved = sessionStorage.getItem(storageKey);
       if (saved) {
         const candidate = JSON.parse(saved) as DemoState;
-        if (Array.isArray(candidate.accounts) && Number.isSafeInteger(candidate.nextId))
+        if (Array.isArray(candidate.accounts) && Number.isSafeInteger(candidate.nextId)) {
+          for (const account of candidate.accounts) {
+            const staff = account.role === 'TRAINER' || account.role === 'NUTRITIONIST';
+            account.branchIds ??= staff && account.branchId !== null ? [account.branchId] : [];
+            if (staff) account.branchId = null;
+          }
+          sessionStorage.setItem(storageKey, JSON.stringify(candidate));
           return candidate;
+        }
       }
     } catch {
       // Recreate the demo when stored data cannot be read.
@@ -140,7 +147,7 @@ export class DemoStore {
       client &&
         (actor.role === 'ADMIN' ||
           actor.id === id ||
-          (actor.role !== 'CLIENT' && actor.branchId === client.branchId)),
+          (client.branchId !== null && actor.branchIds.includes(client.branchId))),
       'No se encontró el cliente.',
     );
     return client;
@@ -214,24 +221,35 @@ export class DemoStore {
     );
   }
 
-  updateStaff(id: number, branchId: number, enabled: boolean): StaffAccount {
+  updateStaff(id: number, branchIds: number[], enabled: boolean): StaffAccount {
     const staff = this.staff().find((item) => item.id === id);
+    requireDemo(staff, 'No se encontró la cuenta del personal.');
+    const assigned = this.assignedBranches(branchIds);
+    const unchanged =
+      assigned.length === staff.branchIds.length &&
+      assigned.every((id) => staff.branchIds.includes(id));
     requireDemo(
-      staff && this.state.branches.some((item) => item.id === branchId),
-      'Selecciona una sede válida.',
-    );
-    requireDemo(
-      (enabled && staff.branchId === branchId) ||
+      (enabled && unchanged) ||
         !this.state.staffShifts?.some((shift) => shift.staffId === id && !shift.checkedOutAt),
       'El personal debe cerrar su turno antes de cambiar de sede o desactivar la cuenta.',
     );
     return this.mutate((state) => {
       Object.assign(
         state.accounts.find((item) => item.id === id)!,
-        { enabled, branchId },
+        { enabled, branchIds: assigned },
       );
-      return { ...staff, enabled, branchId };
+      return { ...staff, enabled, branchIds: assigned };
     });
+  }
+
+  private assignedBranches(branchIds: number[]): number[] {
+    const assigned = [...new Set(branchIds)].sort((left, right) => left - right);
+    requireDemo(
+      assigned.length &&
+        assigned.every((id) => this.state.branches.some((branch) => branch.id === id)),
+      'Selecciona al menos una sede válida.',
+    );
+    return assigned;
   }
 
   private async addAccount(input: Registration | StaffInput, role: Role): Promise<DemoAccount> {
@@ -259,14 +277,14 @@ export class DemoStore {
         !state.accounts.some((account) => account.email === email),
         'Este correo ya está registrado.',
       );
-      requireDemo(
-        state.branches.some((branch) => branch.id === input.branchId),
-        'Selecciona una sede válida.',
+      const chosen = this.assignedBranches(
+        'branchIds' in input ? input.branchIds : [input.branchId],
       );
       const account: DemoAccount = {
         id: state.nextId++,
         role,
-        branchId: input.branchId,
+        branchId: 'branchId' in input ? chosen[0] : null,
+        branchIds: 'branchIds' in input ? chosen : [],
         firstName: input.firstName.trim(),
         lastName: input.lastName.trim(),
         email,
@@ -327,7 +345,8 @@ export class DemoStore {
       .filter(
         (profile) =>
           profile.role === 'CLIENT' &&
-          (actor.role === 'ADMIN' || actor.branchId === profile.branchId),
+          (actor.role === 'ADMIN' ||
+            (profile.branchId !== null && actor.branchIds.includes(profile.branchId))),
       )
       .map((profile) => this.profileView(profile));
   }
@@ -479,7 +498,7 @@ export class DemoStore {
     this.actor('ADMIN');
     this.mutate((state) => {
       requireDemo(
-        !state.accounts.some((item) => item.branchId === id) &&
+        !state.accounts.some((item) => item.branchId === id || item.branchIds.includes(id)) &&
           !state.reservations.some((item) => item.branchId === id) &&
           !state.staffShifts?.some((item) => item.branchId === id) &&
           !state.changes.some((item) => item.type === 'BRANCH' && item.targetId === id),
@@ -873,7 +892,7 @@ export class DemoStore {
     return this.state.staffShifts?.filter((shift) => shift.staffId === actor.id).at(-1) ?? null;
   }
 
-  markStaffShift(checkingOut: boolean) {
+  markStaffShift(checkingOut: boolean, branchId?: number) {
     const actor = this.actor('TRAINER', 'NUTRITIONIST');
     return this.mutate((state) => {
       const shifts = (state.staffShifts ??= []);
@@ -891,8 +910,11 @@ export class DemoStore {
       }
 
       requireDemo(!open, 'Ya tienes un turno abierto.');
-      const branch = state.branches.find((item) => item.id === actor.branchId);
-      requireDemo(branch, 'Tu cuenta necesita una sede asignada.');
+      const selected = branchId ?? (actor.branchIds.length === 1 ? actor.branchIds[0] : undefined);
+      const branch = state.branches.find(
+        (item) => item.id === selected && actor.branchIds.includes(item.id),
+      );
+      requireDemo(branch, 'Selecciona una sede asignada a tu cuenta.');
       const shift: StaffShift = {
         id: state.nextId++,
         staffId: actor.id,

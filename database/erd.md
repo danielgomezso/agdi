@@ -5,7 +5,9 @@ El esquema completo, las restricciones, los índices y las claves están en [`01
 ```mermaid
 erDiagram
     roles ||--o{ users : asigna
-    branches o|--o{ users : ubica
+    branches o|--o{ users : sede_del_cliente
+    users ||--o{ staff_branches : asigna
+    branches ||--o{ staff_branches : recibe
     branches ||--o{ branch_schedules : programa
     users ||--o| client_profiles : perfila
     membership_packages ||--o{ client_profiles : plan_actual

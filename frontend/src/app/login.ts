@@ -1,3 +1,4 @@
+import { OperationFeedback } from './core/operation-feedback';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { demoAccounts, DemoAccountId } from './core/demo-data';
@@ -8,7 +9,7 @@ import { homeFor, SessionStore } from './core/session';
 import { RegistrationFields } from './registration-fields';
 
 @Component({
-  imports: [RegistrationFields, RouterLink],
+  imports: [OperationFeedback, RegistrationFields, RouterLink],
   host: { class: 'brand-page vida-page login-page' },
   templateUrl: './login.html',
   styleUrl: './login.scss',
@@ -33,7 +34,7 @@ export class Login {
 
   protected async showRegistration(registering: boolean): Promise<void> {
     this.registering.set(registering);
-    this.operation.error.set('');
+    this.operation.clear();
     if (registering && !this.catalog()) {
       await this.catalogLoad.run(async () => {
         const [branches, packages] = await Promise.all([this.api.branches(), this.api.packages()]);

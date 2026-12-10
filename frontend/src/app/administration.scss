@@ -135,3 +135,93 @@ td {
   outline: 3px solid var(--agdi-orange);
   outline-offset: 2px;
 }
+
+.management-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 1rem;
+}
+
+.branch-grid,
+.branch-tags {
+  list-style: none;
+  padding: 0;
+}
+
+.admin-grid .management-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--agdi-gold);
+  border-radius: 1rem;
+  background: var(--agdi-off-white);
+  overflow-wrap: anywhere;
+
+  &:has(.staff-fields) {
+    grid-template-rows: 1fr;
+  }
+
+  .action {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+.staff-fields {
+  grid-template-rows: auto auto 1fr auto auto;
+  align-items: start;
+}
+
+.record-heading {
+  display: grid;
+  gap: 0.3rem;
+
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
+.branch-tags,
+.branch-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.45rem 0;
+}
+
+.branch-tag,
+.branch-tags li {
+  justify-self: start;
+  align-self: start;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--agdi-light-yellow);
+  color: var(--agdi-black);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.branch-tag.closed {
+  background: var(--agdi-light-orange);
+}
+
+.branch-options .check {
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--agdi-gold);
+  border-radius: 0.65rem;
+
+  input {
+    flex: 0 0 1.2rem;
+  }
+}
+
+.branch-grid .actions > button {
+  flex: 1 1 auto;
+}

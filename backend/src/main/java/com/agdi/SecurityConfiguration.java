@@ -69,7 +69,7 @@ class SecurityConfiguration {
                             Account account = accounts.findByAuthSubject(UUID.fromString(token.getSubject()))
                                     .filter(user -> user.enabled && user.passwordHash != null)
                                     .orElseThrow(() -> new InvalidBearerTokenException("Account is unavailable"));
-                            Actor actor = new Actor(account.id, account.role.code, account.branchId);
+                            Actor actor = new Actor(account.id, account.role.code, account.staffBranchIds());
                             return UsernamePasswordAuthenticationToken.authenticated(actor, null,
                                     List.of(new SimpleGrantedAuthority("ROLE_" + actor.role().name())));
                         })))

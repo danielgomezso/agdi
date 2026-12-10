@@ -3,7 +3,6 @@ package com.agdi;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -180,7 +179,7 @@ class WellnessService {
         }
         Account nutritionist = profiles.account(nutritionistId);
         if (nutritionist.role.code != Role.NUTRITIONIST || !nutritionist.enabled
-                || !Objects.equals(nutritionist.branchId, client.branchId)) {
+                || (client.branchId == null || !nutritionist.staffBranchIds().contains(client.branchId))) {
             throw ApiErrors.badRequest("The nutritionist must be active at the client's branch");
         }
         return nutritionist.id;

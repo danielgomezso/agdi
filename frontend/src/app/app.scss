@@ -115,19 +115,11 @@ router-outlet {
 }
 
 .global-notice {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 0.4rem 1rem;
-  background: var(--vida-green);
-  color: var(--vida-charcoal);
-  font-weight: 600;
-
-  button {
-    padding-block: 0.15rem;
-    font-size: 1.1rem;
-  }
+  --brand-accent-hover: var(--vida-green);
+  --brand-on-accent: var(--vida-charcoal);
+  max-width: 50rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
 }
 
 footer {

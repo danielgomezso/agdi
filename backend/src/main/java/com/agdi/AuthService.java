@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -74,8 +75,9 @@ class AuthService {
         if (input.role() != Role.TRAINER && input.role() != Role.NUTRITIONIST) {
             throw ApiErrors.badRequest("Staff role must be TRAINER or NUTRITIONIST");
         }
-        return profiles.view(createAccount(input.firstName(), input.lastName(), input.email(), input.password(),
-                input.role(), input.branchId()));
+        Account account = newAccount(input.firstName(), input.lastName(), input.email(), input.password(), input.role());
+        account.staffBranches.addAll(assignedBranches(input.branchIds()));
+        return profiles.view(accounts.saveAndFlush(account));
     }
 
     @Transactional
@@ -93,8 +95,12 @@ class AuthService {
         }
         MembershipPackage plan = packages.findById(input.packageId()).filter(candidate -> candidate.available)
                 .orElseThrow(() -> ApiErrors.notFound("Available membership package"));
-        Account account = createAccount(input.firstName(), input.lastName(), input.email(), input.password(),
-                Role.CLIENT, input.branchId());
+        if (!branches.existsById(input.branchId())) {
+            throw ApiErrors.notFound("Branch");
+        }
+        Account account = newAccount(input.firstName(), input.lastName(), input.email(), input.password(), Role.CLIENT);
+        account.branchId = input.branchId();
+        accounts.saveAndFlush(account);
         ClientProfile client = new ClientProfile();
         client.userId = account.id;
         client.birthDate = input.birthDate();
@@ -106,24 +112,25 @@ class AuthService {
         return account;
     }
 
-    private Account createAccount(String firstName, String lastName, String email, String password, Role role, Long branchId) {
+    List<Branch> assignedBranches(List<Long> ids) {
+        return ids.stream().distinct().sorted()
+                .map(id -> branches.lockById(id).orElseThrow(() -> ApiErrors.notFound("Branch"))).toList();
+    }
+
+    private Account newAccount(String firstName, String lastName, String email, String password, Role role) {
         String normalized = email.strip().toLowerCase(Locale.ROOT);
         if (accounts.existsByEmailIgnoreCase(normalized)) {
             throw ApiErrors.conflict("Email is already registered");
         }
-        if (!branches.existsById(branchId)) {
-            throw ApiErrors.notFound("Branch");
-        }
         Account account = new Account();
         account.authSubject = UUID.randomUUID();
-        account.branchId = branchId;
         account.role = roles.findByCode(role).orElseThrow();
         account.firstName = firstName.strip();
         account.lastName = lastName.strip();
         account.email = normalized;
         account.passwordHash = encodePassword(password);
         account.enabled = true;
-        return accounts.saveAndFlush(account);
+        return account;
     }
 
     private String encodePassword(String password) {

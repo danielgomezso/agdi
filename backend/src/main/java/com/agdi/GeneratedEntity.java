@@ -12,4 +12,8 @@ abstract class GeneratedEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "agdi_ids")
     Long id;
+
+    Long getId() {
+        return id;
+    }
 }
