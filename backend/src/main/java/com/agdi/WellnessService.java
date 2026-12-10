@@ -31,7 +31,7 @@ class WellnessService {
         boolean trainer = actor.role() == Role.TRAINER;
         boolean global = !trainer && isGloballyEnabled();
         return profiles.clients(actor).stream()
-                .filter(client -> trainer || global || profiles.clientProfile(client.id()).nutritionEnabled)
+                .filter(client -> trainer || nutritionEnabled(profiles.clientProfile(client.id()), global))
                 .map(client -> {
                     Measurement latest = trainer ? measurements.findFirstByClientIdOrderByMeasuredOnDescIdDesc(client.id())
                             .orElse(null) : null;
@@ -92,7 +92,7 @@ class WellnessService {
     }
 
     @Transactional
-    WellnessDtos.NutritionAccess changeFlag(Long clientId, boolean enabled) {
+    WellnessDtos.NutritionAccess changeFlag(Long clientId, Boolean enabled) {
         ClientProfile client = profiles.lockClient(clientId);
         client.nutritionEnabled = enabled;
         return access(client);
@@ -187,14 +187,19 @@ class WellnessService {
     }
 
     private void requireFeature(ClientProfile client, boolean global) {
-        if (!global && !client.nutritionEnabled) {
+        if (!nutritionEnabled(client, global)) {
             throw ApiErrors.forbidden("Nutrition plans are disabled for this client");
         }
     }
 
     private WellnessDtos.NutritionAccess access(ClientProfile client) {
         boolean global = isGloballyEnabled();
-        return new WellnessDtos.NutritionAccess(global, client.nutritionEnabled, global || client.nutritionEnabled);
+        return new WellnessDtos.NutritionAccess(global, Boolean.TRUE.equals(client.nutritionEnabled),
+                nutritionEnabled(client, global), client.nutritionEnabled);
+    }
+
+    private boolean nutritionEnabled(ClientProfile client, boolean global) {
+        return client.nutritionEnabled == null ? global : client.nutritionEnabled;
     }
 
     private boolean isGloballyEnabled() {

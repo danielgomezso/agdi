@@ -1,6 +1,7 @@
 package com.agdi;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,6 +15,7 @@ interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findByAuthSubject(UUID authSubject);
     boolean existsByEmailIgnoreCase(String email);
     List<Account> findByBranchIdAndRole_CodeOrderById(Long branchId, Role role);
+    List<Account> findByRole_CodeInOrderById(Collection<Role> roles);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select account from Account account where account.id = :id")

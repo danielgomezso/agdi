@@ -1,52 +1,106 @@
 # AGDI · Administrador y Gestor de Gimnasios
 
-Proyecto de portafolio para Vida Fitness, un gimnasio ficticio. El backend de la Etapa 2 ofrece una API REST con Spring Boot, H2 y autenticación JWT para administración, entrenamiento, nutrición y clientes.
+AGDI centraliza la operación de Vida Fitness, un gimnasio ficticio con sedes en Costa Rica. El proyecto integra un sitio público, un portal de clientes y espacios de trabajo para el personal y la administración.
 
-## Ejecutar en local
+## Demo interactiva
 
-Instala Java 21 y una versión de Node.js [compatible con Angular 22](https://angular.dev/reference/versions).
+Explora la aplicación completa en [GitHub Pages](https://danielgomezso.github.io/agdi/) o ejecútala en local con Spring Boot y H2. En Pages puedes iniciar sesión con los accesos rápidos, cambiar de rol desde el formulario de acceso y recorrer los flujos con datos de prueba. **Reiniciar datos de demo** restaura los datos iniciales y cierra la sesión de esa pestaña.
 
-1. En `backend/`, ejecuta `./mvnw spring-boot:run` o `.\mvnw.cmd spring-boot:run` en Windows. Spring Boot inicia en el puerto 8080 y usa H2 en memoria.
-2. En `frontend/`, ejecuta `npm ci` y `npm start`.
-3. Abre [http://localhost:4200](http://localhost:4200) y usa el formulario de acceso o de registro. Angular redirige las llamadas de `/api` a `http://localhost:8080/api` mediante su proxy local.
-
-## Verificar y compilar
-
-- Backend. En `backend/`, ejecuta `./mvnw clean verify` o `.\mvnw.cmd clean verify` en Windows.
-- Frontend local. En `frontend/`, ejecuta `npm run build -- --configuration development`. Esta configuración usa `useMock: false`.
-- Demo de producción. En `frontend/`, ejecuta `npm run build` para compilar con `useMock: true`. El acceso rápido incluye administración, entrenamiento, nutrición y dos estados de cliente. También puedes probar el formulario tradicional con los correos de la tabla y la contraseña pública `VidaFitnessDemo!`.
-- GitHub Pages. Ejecuta `npm run build:pages` y publica el contenido de `frontend/dist/agdi-frontend/browser/` bajo `/agdi/`. Las rutas usan el fragmento de la URL.
-
-La demo conserva el estado de Vida Fitness en `sessionStorage` al recargar la misma pestaña. **Reiniciar datos de demo** restaura los datos iniciales y cierra la sesión de esa pestaña.
-
-## Landing y portal de Vida Fitness
-
-La landing lee el CMS desde `/api/landing`. Para editar su contenido en el backend local, usa `/api/admin/landing/entries` con una sesión de administración. En `benefits`, separa las fichas con punto y coma y escribe cada una como `Título|Descripción`. En `team`, usa `Nombre|Puesto|Descripción`. Las sedes y sus horarios se leen del catálogo, y los mapas de la demo señalan las zonas de las sedes ficticias. Los enlaces a Instagram y Facebook apuntan inicialmente a las páginas principales de cada red.
-
-El cliente guarda su propia rutina por día en `/api/profile/personal-routine/{dia}`. El administrador recibe las solicitudes de cambio en la lista de pendientes del panel. Cuando el estado es `OVERDUE`, el portal pone la ficha y el estado de cuenta en modo de consulta y desactiva las reservas y la edición de la rutina personal. La nutrición se muestra al habilitarla y el plan se consulta tal como lo publica el profesional.
-
-## API de la Etapa 2
-
-H2 carga el esquema y los datos de demostración de `database/` en cada arranque. Para habilitar el acceso de una cuenta de demostración, define su variable de entorno antes de iniciar el backend. Usa una contraseña de al menos 12 caracteres y hasta 72 bytes en UTF-8.
-
-| Rol | Correo | Variable de entorno |
-| --- | --- | --- |
-| Administrador | `sofia.mora@vidafitness.example` | `AGDI_DEMO_ADMIN_PASSWORD` |
-| Entrenador | `diego.solano@vidafitness.example` | `AGDI_DEMO_TRAINER_PASSWORD` |
-| Nutricionista | `andrea.chaves@vidafitness.example` | `AGDI_DEMO_NUTRITIONIST_PASSWORD` |
-| Cliente | `mariana.jimenez@example.com` | `AGDI_DEMO_CLIENT_PASSWORD` |
-
-Envía `email` y `password` a `POST /api/auth/login` y usa el `accessToken` devuelto en el encabezado `Authorization: Bearer <token>`. El token dura una hora. El backend genera una clave al arrancar. Puedes definir `AGDI_JWT_SECRET` con una clave aleatoria de al menos 32 bytes codificada en Base64.
-
-| Función | Rutas principales |
+| Perfil | Funcionalidades |
 | --- | --- |
-| Registro y perfil | `GET /api/branches`, `GET /api/auth/registration-packages`, `POST /api/auth/register`, `GET /api/profile` y `POST /api/admin/clients` |
-| Cupos y sedes | `GET /api/branches/{id}/slots?weekOf=AAAA-MM-DD`, `GET` y `POST /api/reservations`, `PUT /api/admin/branches/{id}/closure` y `PUT /api/admin/branches/{id}/availability` |
-| Pagos y morosidad | `GET /api/billing` para el cliente y `GET /api/admin/clients/{id}/billing`, `POST /api/admin/clients/{id}/payments` y `PUT /api/admin/clients/{id}/overdue-override` para el administrador |
-| Solicitudes de cambio | `GET` y `POST /api/change-requests`, `GET /api/admin/change-requests` y `PUT /api/admin/change-requests/{id}/review` |
-| Entrenamiento y nutrición | `/api/exercises`, `/api/clients/{id}/routines`, `/api/training-rules`, `/api/clients/{id}/measurements`, `/api/clients/{id}/nutrition-plans` y `/api/admin/features/nutrition` |
-| Asistencia y landing | `POST /api/attendance/check-in`, `POST /api/attendance/check-out`, `GET /api/admin/attendance?month=AAAA-MM`, `GET /api/landing` y `/api/admin/landing/entries` |
+| Visitante | Consulta paquetes, equipo, sedes, horarios, cierres y contacto. Puede registrarse en el gimnasio. |
+| Cliente | Consulta su estado de cuenta, reserva cupos, gestiona su rutina personal, revisa las rutinas asignadas y solicita un cambio de sede o paquete. Puede consultar nutrición cuando tiene acceso al módulo. |
+| Entrenamiento | Consulta clientes asignados, administra el catálogo de ejercicios y las rutinas y registra entradas y salidas. |
+| Nutrición | Consulta clientes habilitados de su sede, registra mediciones, prepara planes nutricionales y registra entradas y salidas. |
+| Administración | Registra clientes, pagos y métodos de pago, controla la morosidad y las restricciones, revisa solicitudes, configura nutrición, consulta reportes, edita la landing y gestiona sedes, personal y asistencia. |
 
-Los cupos duran una hora desde la apertura de cada turno. La consulta semanal abarca de lunes a domingo y usa la zona horaria de la sede. El cierre excepcional impide nuevas reservas y conserva las existentes.
+## Recursos del repositorio
 
-El plazo de pago termina el día 5 en la zona horaria de Costa Rica. Un pago del mes o la cobertura vigente de un paquete anterior al vencimiento del plazo satisfacen el período. El administrador puede usar `WAIVED` para levantar el bloqueo de reservas, `ENFORCED` para aplicarlo y `AUTOMATIC` para volver a la regla mensual. La nutrición se habilita con la bandera global o con la del cliente en `/api/admin/clients/{id}/features/nutrition`.
+| Carpeta | Contenido |
+| --- | --- |
+| [`frontend/`](frontend/) | Aplicación Angular con rutas por rol, sitio público, portal y panel administrativo. |
+| [`backend/`](backend/) | API REST de Spring Boot, repositorios JPA y pruebas. |
+| [`database/`](database/) | Scripts SQL portables [de esquema](database/01_schema.sql) y [datos iniciales](database/02_seed_data.sql), y [Diagrama Entidad-Relación (ERD)](database/erd.md). Los scripts se validan con H2. Otros motores pueden requerir adaptar funciones, secuencias y tipos específicos. |
+| [`docs/`](docs/) | [PDF de especificaciones del proyecto](docs/agdi-especificaciones.pdf), con arquitectura, reglas de operación y alcances de los reportes. |
+
+## Stack y arquitectura
+
+- **Angular 22 y TypeScript** para la interfaz adaptable. El enrutamiento con fragmentos permite abrir enlaces directos bajo `/agdi/`.
+- **Java 21, Spring Boot 4, Spring Data JPA y H2** para la API y el modelo relacional. H2 se inicializa con los scripts de `database/` y conserva los cambios en memoria durante la ejecución.
+- **JWT y control de acceso por roles (RBAC)**. Spring Security valida el token y verifica el rol vigente en cada solicitud. Los servicios limitan el acceso del personal a los clientes de su sede.
+- **Aislamiento financiero**. El cliente consulta sus propios pagos. El registro de pagos, los ajustes de restricciones y los reportes financieros requieren autorización administrativa. Los montos se agrupan por moneda y el registro conserva el importe de cada cobro.
+- **Arquitectura dual**. Con `useMock: true`, GitHub Pages ejecuta la aplicación sin servidor y guarda los cambios de demostración en `sessionStorage`. Con `useMock: false`, `ng serve` usa el proxy de Angular para consumir `/api` en el backend local. La demo usa datos ficticios y su control de sesiones funciona en el navegador.
+
+El plazo de pago abarca los días **1 al 5**, inclusive, en la zona horaria de Costa Rica. El administrador puede liberar o aplicar manualmente las restricciones de la cuenta para reservar cupos y editar el perfil y la rutina personal y volver a la regla automática. El reporte mensual presenta ingresos por fecha de cobro, morosidad al corte y clientes activos según su sede registrada. La ocupación estima la capacidad mensual con el horario y cupo vigentes de cada sede.
+
+## Credenciales de acceso en modo demo
+
+| Usuario | Correo | Rol | Contraseña |
+| --- | --- | --- | --- |
+| Sofía Mora | `sofia.mora@vidafitness.example` | Administración | `VidaFitnessDemo!` |
+| Diego Solano | `diego.solano@vidafitness.example` | Entrenamiento | `VidaFitnessDemo!` |
+| Valeria Rojas | `valeria.rojas@vidafitness.example` | Entrenamiento | `VidaFitnessDemo!` |
+| Andrea Chaves | `andrea.chaves@vidafitness.example` | Nutrición | `VidaFitnessDemo!` |
+| Mariana Jiménez | `mariana.jimenez@example.com` | Cliente | `VidaFitnessDemo!` |
+| Luis Vargas | `luis.vargas@example.com` | Cliente moroso en la demo | `VidaFitnessDemo!` |
+| Camila Méndez | `camila.mendez@example.com` | Cliente | `VidaFitnessDemo!` |
+| Daniel Aguilar | `daniel.aguilar@example.com` | Cliente | `VidaFitnessDemo!` |
+
+## Instalación y ejecución local
+
+Requisitos previos: Git, JDK 21 con `JAVA_HOME`, Node.js 26 y npm. Los wrappers de Maven vienen incluidos.
+
+```bash
+git clone https://github.com/danielgomezso/agdi.git
+cd agdi
+```
+
+### Backend y consola H2
+
+En una terminal Bash, activa las cuatro cuentas locales de prueba y arranca Spring Boot.
+
+```bash
+cd backend
+export AGDI_DEMO_ADMIN_PASSWORD='VidaFitnessDemo!'
+export AGDI_DEMO_TRAINER_PASSWORD='VidaFitnessDemo!'
+export AGDI_DEMO_NUTRITIONIST_PASSWORD='VidaFitnessDemo!'
+export AGDI_DEMO_CLIENT_PASSWORD='VidaFitnessDemo!'
+export SPRING_PROFILES_ACTIVE=h2-console
+./mvnw spring-boot:run
+```
+
+En PowerShell, desde `agdi`:
+
+```powershell
+cd backend
+$env:AGDI_DEMO_ADMIN_PASSWORD = 'VidaFitnessDemo!'
+$env:AGDI_DEMO_TRAINER_PASSWORD = 'VidaFitnessDemo!'
+$env:AGDI_DEMO_NUTRITIONIST_PASSWORD = 'VidaFitnessDemo!'
+$env:AGDI_DEMO_CLIENT_PASSWORD = 'VidaFitnessDemo!'
+$env:SPRING_PROFILES_ACTIVE = 'h2-console'
+.\mvnw.cmd spring-boot:run
+```
+
+Usa los correos de Sofía, Diego, Andrea y Mariana para estas cuentas locales. Los passwords de la tabla son públicos para la demostración. El backend requiere las variables de entorno para activar las cuentas iniciales.
+
+- API local en [http://localhost:8080/api/status](http://localhost:8080/api/status).
+- [Consola H2](http://localhost:8080/h2-console) con el perfil local `h2-console`. Selecciona `org.h2.Driver`, URL JDBC `jdbc:h2:mem:agdi_db`, usuario `sa` y contraseña vacía. El perfil sirve la aplicación en la interfaz local.
+- Para usar la API directamente, envía `email` y `password` a `POST /api/auth/login`. Usa el token de una hora en `Authorization: Bearer <token>`.
+
+### Frontend
+
+Desde `agdi`, abre otra terminal y ejecuta:
+
+```bash
+cd frontend
+npm install
+npx ng serve
+```
+
+Abre [http://localhost:4200](http://localhost:4200). `npm start` también ejecuta `ng serve` mediante el CLI local.
+
+### Compilación y GitHub Pages
+
+- Backend, desde `backend/`: `./mvnw clean verify` o `.\mvnw.cmd clean verify` en Windows.
+- Frontend, desde `frontend/`: `npm run build:pages` ejecuta `ng build --configuration production --base-href /agdi/` y genera `dist/agdi-frontend/browser/`.
+- El workflow [Deploy to GitHub Pages](.github/workflows/deploy.yml) compila y publica el artefacto con cada push a `main`. El origen de publicación en **Settings → Pages → Build and deployment** es **GitHub Actions**. [Documentación de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).

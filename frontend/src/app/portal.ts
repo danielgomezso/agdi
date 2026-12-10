@@ -68,9 +68,7 @@ export class Portal {
     this.branches().find((branch) => branch.id === this.profile()?.branchId),
   );
   protected readonly overdue = computed(() => this.billing()?.status === 'OVERDUE');
-  protected readonly bookingLocked = computed(
-    () => this.overdue() || Boolean(this.billing()?.restricted),
-  );
+  protected readonly accountRestricted = computed(() => Boolean(this.billing()?.restricted));
   protected readonly packages = signal<MembershipPackage[]>([]);
   protected readonly reservations = signal<Reservation[]>([]);
   protected readonly changes = signal<ChangeRequest[]>([]);
@@ -171,12 +169,12 @@ export class Portal {
       this.plans.set(plans);
       this.selectedBranch.set(profile.branchId ?? branches[0]?.id ?? 0);
       this.profile.set(profile);
-      if (this.selectedBranch() && !this.bookingLocked()) await this.loadSlots();
+      if (this.selectedBranch() && !this.accountRestricted()) await this.loadSlots();
     });
   }
 
   protected loadSlots(): Promise<void> {
-    if (!this.selectedBranch() || this.bookingLocked()) return Promise.resolve();
+    if (!this.selectedBranch() || this.accountRestricted()) return Promise.resolve();
     return this.slotsOperation.run(async () => {
       this.selectedSlot.set('');
       this.weekSlots.set([]);
@@ -228,7 +226,7 @@ export class Portal {
 
   protected savePersonalRoutine(event: SubmitEvent): void {
     const data = formData(event);
-    if (this.overdue()) return;
+    if (this.accountRestricted()) return;
     const day = this.routineDay();
     void this.saveOperation.run(async () => {
       const updated = await this.api.savePersonalRoutine(day, readText(data, 'exercises'));
@@ -247,7 +245,7 @@ export class Portal {
 
   protected updateProfile(event: SubmitEvent): void {
     const data = formData(event);
-    if (this.overdue()) return;
+    if (this.accountRestricted()) return;
     void this.saveOperation.run(async () => {
       this.profile.set(await this.api.updateProfile(person(data)));
       this.saveOperation.notice.set('Perfil actualizado.');
@@ -256,7 +254,7 @@ export class Portal {
 
   protected book(event: SubmitEvent): void {
     const data = formData(event);
-    if (this.bookingLocked()) return;
+    if (this.accountRestricted()) return;
     void this.saveOperation.run(async () => {
       const reservation = await this.api.book({
         branchId: this.selectedBranch(),
@@ -282,7 +280,7 @@ export class Portal {
   }
 
   protected cancel(id: number): void {
-    if (this.overdue()) return;
+    if (this.accountRestricted()) return;
     void this.saveOperation.run(async () => {
       await this.api.cancelReservation(id);
       this.reservations.update((items) =>
@@ -295,7 +293,7 @@ export class Portal {
 
   protected submitChange(event: SubmitEvent): void {
     const data = formData(event);
-    if (this.overdue()) return;
+    if (this.accountRestricted()) return;
     const form = event.currentTarget as HTMLFormElement;
     void this.saveOperation.run(async () => {
       const request = await this.api.submitChange({

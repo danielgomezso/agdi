@@ -73,9 +73,9 @@ class BillingService {
         return restricted(client, status(client, LocalDate.now(clock)));
     }
 
-    void requireCurrent(ClientProfile client) {
-        if (status(client, LocalDate.now(clock)) == MembershipStatus.OVERDUE) {
-            throw ApiErrors.forbidden("Membership is overdue");
+    void requireUnrestricted(ClientProfile client) {
+        if (restricted(client)) {
+            throw ApiErrors.forbidden("Membership restrictions prevent editing");
         }
     }
 
@@ -95,7 +95,7 @@ class BillingService {
         };
     }
 
-    private MembershipStatus status(ClientProfile client, LocalDate today) {
+    MembershipStatus status(ClientProfile client, LocalDate today) {
         if (client.membershipStatus == MembershipStatus.INACTIVE) {
             return MembershipStatus.INACTIVE;
         }

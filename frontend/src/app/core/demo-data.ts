@@ -21,6 +21,7 @@ import {
 
 export interface DemoAccount extends Omit<Profile, 'age'> {
   credential: { salt: string; hash: string } | null;
+  enabled?: boolean;
 }
 
 export interface DemoMembership {
@@ -28,6 +29,7 @@ export interface DemoMembership {
   packageId: number;
   override: OverdueOverride;
   nutritionEnabled: boolean;
+  nutritionOverride?: boolean | null;
   payments: Payment[];
 }
 
@@ -44,6 +46,8 @@ export interface DemoState {
   nutritionPlans: NutritionPlan[];
   measurements: (Measurement & { clientId: number })[];
   landing: LandingContent;
+  landingEntries?: Record<string, string>;
+  globalNutrition?: boolean;
   staffShifts?: StaffShift[];
   trainingRules?: TrainingRule[];
   personalRoutines?: Record<number, PersonalRoutineDay[]>;

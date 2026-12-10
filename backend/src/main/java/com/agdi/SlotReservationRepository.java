@@ -8,6 +8,9 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 interface SlotReservationRepository extends JpaRepository<SlotReservation, Long> {
+    List<SlotReservation> findByReservedForBetweenAndStatusIn(
+            LocalDate from, LocalDate to, Collection<ReservationStatus> statuses);
+
     List<SlotReservation> findByBranchIdAndReservedForBetweenAndStatusIn(
             Long branchId, LocalDate from, LocalDate to, Collection<ReservationStatus> statuses);
 

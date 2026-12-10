@@ -37,6 +37,27 @@ class LandingService {
         return entries.findAllByOrderByConfigKey().stream().map(LandingDtos.Entry::of).toList();
     }
 
+    @Transactional
+    void saveEntries(Map<String, String> updates) {
+        for (Map.Entry<String, String> item : updates.entrySet()) {
+            String key = LandingKey.parse(item.getKey()).value();
+            String value = item.getValue();
+            if (value == null || value.length() > 2000) {
+                throw ApiErrors.badRequest("Invalid landing content");
+            }
+            LandingEntry entry = entries.findById(key).orElse(null);
+            if (value.isBlank() && key.equals(LandingKey.TEAM.value())) {
+                if (entry != null) entries.delete(entry);
+            } else if (value.isBlank()) {
+                throw ApiErrors.badRequest("Landing content cannot be blank");
+            } else if (entry == null) {
+                create(new LandingDtos.Create(key, value));
+            } else {
+                entry.configValue = value.strip();
+            }
+        }
+    }
+
     LandingDtos.Entry entry(String key) {
         return LandingDtos.Entry.of(find(key));
     }

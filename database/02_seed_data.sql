@@ -41,9 +41,9 @@ INSERT INTO membership_packages (id, name, description, duration_days, price, cu
 
 INSERT INTO client_profiles (user_id, birth_date, joined_on, membership_status, package_id, nutrition_enabled) VALUES
     (5, '1995-04-17', '2026-09-01', 'ACTIVE', 2, TRUE),
-    (6, '1989-08-23', '2026-10-03', 'OVERDUE', 1, FALSE),
-    (7, '1999-01-28', '2026-11-15', 'ACTIVE', 1, FALSE),
-    (8, '1992-06-12', '2026-10-01', 'ACTIVE', 3, FALSE);
+    (6, '1989-08-23', '2026-10-03', 'OVERDUE', 1, NULL),
+    (7, '1999-01-28', '2026-11-15', 'ACTIVE', 1, NULL),
+    (8, '1992-06-12', '2026-10-01', 'ACTIVE', 3, NULL);
 
 INSERT INTO anthropometric_history (id, client_id, recorded_by_id, measured_on, weight_kg, height_cm, body_fat_percent, muscle_mass_kg, waist_cm) VALUES
     (1, 5, 4, '2026-10-08', 68.40, 165.00, 28.50, 24.20, 77.00),

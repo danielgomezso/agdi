@@ -11,6 +11,7 @@ CREATE TABLE branches (
     address VARCHAR(240) NOT NULL,
     phone VARCHAR(30) NOT NULL,
     time_zone VARCHAR(64) NOT NULL,
+    maps_url VARCHAR(500),
     exceptionally_closed BOOLEAN DEFAULT FALSE NOT NULL,
     slot_capacity INTEGER DEFAULT 12 NOT NULL CHECK (slot_capacity > 0)
 );
@@ -58,7 +59,7 @@ CREATE TABLE client_profiles (
     membership_status VARCHAR(20) NOT NULL CHECK (membership_status IN ('ACTIVE', 'OVERDUE', 'INACTIVE')),
     package_id BIGINT NOT NULL REFERENCES membership_packages (id),
     overdue_override VARCHAR(20) DEFAULT 'AUTOMATIC' NOT NULL CHECK (overdue_override IN ('AUTOMATIC', 'WAIVED', 'ENFORCED')),
-    nutrition_enabled BOOLEAN DEFAULT FALSE NOT NULL,
+    nutrition_enabled BOOLEAN,
     FOREIGN KEY (user_id) REFERENCES users (id),
     CHECK (joined_on > birth_date)
 );

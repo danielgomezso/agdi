@@ -6,6 +6,7 @@ import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -22,7 +23,12 @@ final class BranchDtos {
     }
 
     record BranchView(Long id, String name, String address, String phone, String timeZone, BranchStatus status,
-                      boolean exceptionallyClosed, int slotCapacity, List<Schedule> schedules) {}
+                      boolean exceptionallyClosed, int slotCapacity, List<Schedule> schedules, String mapsUrl) {}
+
+    record Details(@NotBlank @Size(max = 100) String name, @NotBlank @Size(max = 240) String address,
+                   @NotBlank @Size(max = 30) String phone, @NotBlank @Size(max = 64) String timeZone,
+                   @Size(max = 500) String mapsUrl, @NotNull Boolean exceptionallyClosed,
+                   @NotNull @Valid Availability availability) {}
 
     record Closure(@NotNull Boolean closed) {}
 

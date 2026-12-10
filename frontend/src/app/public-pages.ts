@@ -36,7 +36,9 @@ export class Landing {
         hours: weekdays.map((_, index) =>
           branch.schedules.filter((item) => item.isoDayOfWeek === index + 1),
         ),
-        link: `https://www.google.com/maps/search/?api=1&query=${query}`,
+        link:
+          this.googleMapsLink(branch.mapsUrl) ??
+          `https://www.google.com/maps/search/?api=1&query=${query}`,
         embed: this.sanitizer.bypassSecurityTrustResourceUrl(
           `https://www.google.com/maps?q=${query}&output=embed`,
         ),
@@ -66,6 +68,23 @@ export class Landing {
     try {
       const url = new URL(value);
       return url.protocol === 'https:' && [domain, `www.${domain}`].includes(url.hostname)
+        ? url.href
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private googleMapsLink(value?: string | null): string | null {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      const google = ['www.google.com', 'google.com'].includes(url.hostname);
+      const maps = url.pathname === '/maps' || url.pathname.startsWith('/maps/');
+      return url.protocol === 'https:' &&
+        !url.username &&
+        !url.password &&
+        (url.hostname === 'maps.app.goo.gl' || (google && maps))
         ? url.href
         : null;
     } catch {

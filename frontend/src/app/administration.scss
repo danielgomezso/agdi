@@ -1,0 +1,137 @@
+.module-nav,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.module-nav {
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--agdi-gold);
+  padding-bottom: 1rem;
+
+  .action {
+    border-radius: 2rem;
+    border-color: var(--agdi-gold);
+  }
+
+  [aria-pressed='true'] {
+    background: var(--agdi-yellow);
+    color: var(--agdi-black);
+  }
+
+  .action:hover:not(:disabled) {
+    background: var(--agdi-light-yellow);
+    color: var(--agdi-black);
+  }
+}
+
+.admin-grid {
+  align-items: start;
+
+  .card {
+    --agdi-control-scheme: light;
+    --brand-background: var(--agdi-off-white);
+    --brand-text: var(--agdi-black);
+    --brand-card: var(--agdi-white);
+    --brand-muted: var(--agdi-black);
+    --brand-border: var(--agdi-gold);
+    color: var(--agdi-black);
+    border-color: var(--agdi-gold);
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  input,
+  textarea,
+  select {
+    color: var(--agdi-black);
+    background: var(--agdi-off-white);
+    border-color: var(--agdi-gold);
+    color-scheme: light;
+  }
+
+  .secondary {
+    color: var(--agdi-black);
+    border-color: var(--agdi-gold);
+  }
+
+  .warning {
+    background: var(--agdi-light-orange);
+    color: var(--agdi-black);
+  }
+
+  .warning:hover:not(:disabled) {
+    background: var(--agdi-orange);
+  }
+}
+
+.report-table {
+  overflow-x: auto;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-block: 0.6rem;
+
+  input {
+    appearance: auto;
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--agdi-yellow);
+  }
+}
+
+.metrics,
+.package-grid,
+.schedule-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+}
+
+.metrics {
+  margin-block: 1rem;
+
+  section {
+    padding: 1rem;
+    border-radius: 1rem;
+    background: linear-gradient(140deg, var(--agdi-light-yellow), var(--agdi-white));
+  }
+
+  strong {
+    font-size: 1.25rem;
+  }
+}
+
+.schedule-row {
+  align-items: end;
+}
+
+.edit-row {
+  border-top: 1px solid var(--agdi-gold);
+  padding-block: 0.9rem;
+}
+
+table {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.55rem 0.3rem;
+  border-bottom: 1px solid var(--agdi-gold);
+}
+
+:where(button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--agdi-orange);
+  outline-offset: 2px;
+}

@@ -59,6 +59,45 @@ export interface Branch {
   exceptionallyClosed: boolean;
   slotCapacity: number;
   schedules: Schedule[];
+  mapsUrl?: string | null;
+}
+
+export interface BranchInput {
+  name: string;
+  address: string;
+  phone: string;
+  timeZone: string;
+  mapsUrl: string;
+  exceptionallyClosed: boolean;
+  availability: { slotCapacity: number; schedules: Schedule[] };
+}
+
+export interface StaffAccount {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: StaffRole;
+  branchId: number | null;
+  enabled: boolean;
+}
+
+export interface MembershipSummary {
+  clientId: number;
+  branchId: number | null;
+  packageId: number;
+  status: MembershipStatus;
+}
+
+export interface MonthlyReport {
+  memberships: MembershipSummary[];
+  income: Record<string, number>;
+  occupied: Booking[];
+}
+
+export interface LandingEntry {
+  key: string;
+  value: string;
 }
 
 export interface MembershipPackage {
@@ -256,6 +295,7 @@ export interface NutritionAccess {
   globalEnabled: boolean;
   clientEnabled: boolean;
   enabled: boolean;
+  clientOverride: boolean | null;
 }
 
 export interface MeasurementInput {

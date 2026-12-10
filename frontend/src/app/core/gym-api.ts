@@ -8,15 +8,19 @@ import {
   Billing,
   Booking,
   Branch,
+  BranchInput,
   ChangeInput,
   ChangeRequest,
   Exercise,
   ExerciseInput,
   LandingContent,
+  LandingEntry,
   LoginInput,
   Measurement,
   MeasurementInput,
   MembershipPackage,
+  MembershipSummary,
+  MonthlyReport,
   NutritionAccess,
   NutritionInput,
   NutritionPlan,
@@ -32,6 +36,7 @@ import {
   RoutineInput,
   SlotWeek,
   StaffInput,
+  StaffAccount,
   StaffClient,
   StaffShift,
   StaffAttendanceReport,
@@ -130,6 +135,79 @@ export class GymApi {
 
   createStaff(input: StaffInput) {
     return this.request<Profile>('POST', '/admin/staff', (demo) => demo.createStaff(input), input);
+  }
+
+  staff() {
+    return this.request<StaffAccount[]>('GET', '/admin/staff', (demo) => demo.staff());
+  }
+
+  updateStaff(id: number, branchId: number, enabled: boolean) {
+    return this.request<StaffAccount>(
+      'PUT',
+      `/admin/staff/${id}`,
+      (demo) => demo.updateStaff(id, branchId, enabled),
+      { branchId, enabled },
+    );
+  }
+
+  memberships() {
+    return this.request<MembershipSummary[]>('GET', '/admin/memberships', (demo) =>
+      demo.memberships(),
+    );
+  }
+
+  monthlyReport(month: string) {
+    return this.request<MonthlyReport>(
+      'GET',
+      `/admin/report?month=${encodeURIComponent(month)}`,
+      (demo) => demo.monthlyReport(month),
+    );
+  }
+
+  landingEntries() {
+    return this.request<LandingEntry[]>('GET', '/admin/landing/entries', (demo) =>
+      demo.landingEntries(),
+    );
+  }
+
+  saveLanding(entries: Record<string, string>) {
+    return this.request<void>(
+      'PUT',
+      '/admin/landing/entries',
+      (demo) => demo.saveLanding(entries),
+      entries,
+    );
+  }
+
+  saveBranch(input: BranchInput, id?: number) {
+    return this.request<Branch>(
+      id ? 'PUT' : 'POST',
+      id ? `/admin/branches/${id}` : '/admin/branches',
+      (demo) => demo.saveBranch(input, id),
+      input,
+    );
+  }
+
+  deleteBranch(id: number) {
+    return this.request<void>('DELETE', `/admin/branches/${id}`, (demo) => demo.deleteBranch(id));
+  }
+
+  savePackage(id: number, input: Omit<MembershipPackage, 'id' | 'currencyCode'>) {
+    return this.request<MembershipPackage>(
+      'PUT',
+      `/admin/packages/${id}`,
+      (demo) => demo.savePackage(id, input),
+      input,
+    );
+  }
+
+  globalNutrition(enabled?: boolean) {
+    return this.request<{ enabled: boolean }>(
+      enabled === undefined ? 'GET' : 'PUT',
+      '/admin/features/nutrition',
+      (demo) => demo.globalNutrition(enabled),
+      enabled === undefined ? undefined : { enabled },
+    );
   }
 
   landing() {
@@ -295,12 +373,12 @@ export class GymApi {
     );
   }
 
-  setNutrition(clientId: number, enabled: boolean) {
+  setNutrition(clientId: number, enabled: boolean | null) {
     return this.request<NutritionAccess>(
-      'PUT',
+      enabled === null ? 'DELETE' : 'PUT',
       `/admin/clients/${clientId}/features/nutrition`,
       (demo) => demo.setNutrition(clientId, enabled),
-      { enabled },
+      enabled === null ? undefined : { enabled },
     );
   }
 

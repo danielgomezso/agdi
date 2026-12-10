@@ -37,7 +37,7 @@ final class WellnessDtos {
 
     record FlagView(boolean enabled) {}
 
-    record NutritionAccess(boolean globalEnabled, boolean clientEnabled, boolean enabled) {}
+    record NutritionAccess(boolean globalEnabled, boolean clientEnabled, boolean enabled, Boolean clientOverride) {}
 
     record NutritionInput(@NotBlank @Size(max = 120) String title, @NotBlank @Size(max = 2000) String guidance,
                           @NotNull LocalDate startsOn, LocalDate endsOn, @NotNull NutritionStatus status,
