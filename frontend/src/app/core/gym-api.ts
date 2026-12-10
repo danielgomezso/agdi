@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { DemoAccountId, demoTrainingRules } from './demo-data';
+import { DemoAccountId } from './demo-data';
 import { DemoStore } from './demo-store';
 import {
   Billing,
@@ -11,6 +11,7 @@ import {
   ChangeInput,
   ChangeRequest,
   Exercise,
+  ExerciseInput,
   LandingContent,
   LoginInput,
   Measurement,
@@ -31,8 +32,12 @@ import {
   RoutineInput,
   SlotWeek,
   StaffInput,
+  StaffClient,
+  StaffShift,
+  StaffAttendanceReport,
   Token,
   TrainingRule,
+  TrainingRuleInput,
 } from './models';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -86,6 +91,32 @@ export class GymApi {
 
   clients() {
     return this.request<Profile[]>('GET', '/clients', (demo) => demo.clients());
+  }
+
+  staffClients() {
+    return this.request<StaffClient[]>('GET', '/staff/clients', (demo) => demo.staffClients());
+  }
+
+  latestStaffShift() {
+    return this.request<StaffShift | null>('GET', '/attendance/latest', (demo) =>
+      demo.latestStaffShift(),
+    );
+  }
+
+  markStaffShift(checkingOut: boolean) {
+    return this.request<StaffShift>(
+      'POST',
+      checkingOut ? '/attendance/check-out' : '/attendance/check-in',
+      (demo) => demo.markStaffShift(checkingOut),
+    );
+  }
+
+  staffAttendance(month: string, branchId?: number) {
+    const query = new URLSearchParams({ month });
+    if (branchId) query.set('branchId', String(branchId));
+    return this.request<StaffAttendanceReport>('GET', `/admin/attendance?${query}`, (demo) =>
+      demo.staffAttendance(month, branchId),
+    );
   }
 
   createClient(input: Registration) {
@@ -210,7 +241,20 @@ export class GymApi {
   }
 
   trainingRules() {
-    return this.request<TrainingRule[]>('GET', '/training-rules', () => demoTrainingRules);
+    return this.request<TrainingRule[]>('GET', '/training-rules', (demo) => demo.trainingRules());
+  }
+
+  saveTrainingRule(code: string, input: TrainingRuleInput) {
+    return this.request<TrainingRule>(
+      'PUT',
+      `/staff/training-rules/${code}`,
+      (demo) => demo.saveTrainingRule(code, input),
+      input,
+    );
+  }
+
+  saveExercise(input: ExerciseInput) {
+    return this.request<Exercise>('POST', '/exercises', (demo) => demo.saveExercise(input), input);
   }
 
   personalRoutine() {

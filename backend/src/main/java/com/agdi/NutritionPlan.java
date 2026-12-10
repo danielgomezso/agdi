@@ -17,6 +17,8 @@ class NutritionPlan extends GeneratedEntity {
 
     String guidance;
 
+    String mealSchedule;
+
     String allowedFoods;
 
     String restrictedFoods;

@@ -13,6 +13,8 @@ import {
   Routine,
   NutritionPlan,
   Schedule,
+  StaffShift,
+  TrainingRule,
   Role,
   PersonalRoutineDay,
 } from './models';
@@ -42,6 +44,8 @@ export interface DemoState {
   nutritionPlans: NutritionPlan[];
   measurements: (Measurement & { clientId: number })[];
   landing: LandingContent;
+  staffShifts?: StaffShift[];
+  trainingRules?: TrainingRule[];
   personalRoutines?: Record<number, PersonalRoutineDay[]>;
 }
 
@@ -98,6 +102,8 @@ export const demoTrainingRules = [
   },
   {
     code: 'REST',
+    setRestSeconds: 60,
+    exerciseRestSeconds: 90,
     title: 'Respeta el descanso entre series',
     instructions: 'Usa las pausas de tu rutina para recuperarte.',
   },
@@ -397,6 +403,7 @@ export function createDemoState(): DemoState {
         id: 1,
         clientId: 5,
         nutritionistId: 4,
+        mealSchedule: 'Desayuno — Avena con fruta.\nAlmuerzo — Arroz, legumbres y vegetales.',
         title: 'Hábitos para acompañar tu entrenamiento',
         guidance:
           'Planifica tus comidas con anticipación. Alterna frutas y vegetales de temporada y lleva agua al gimnasio.',

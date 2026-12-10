@@ -27,8 +27,24 @@ class WellnessService {
         this.clock = clock;
     }
 
+    List<WellnessDtos.StaffClient> staffClients(Actor actor) {
+        boolean trainer = actor.role() == Role.TRAINER;
+        boolean global = !trainer && isGloballyEnabled();
+        return profiles.clients(actor).stream()
+                .filter(client -> trainer || global || profiles.clientProfile(client.id()).nutritionEnabled)
+                .map(client -> {
+                    Measurement latest = trainer ? measurements.findFirstByClientIdOrderByMeasuredOnDescIdDesc(client.id())
+                            .orElse(null) : null;
+                    return new WellnessDtos.StaffClient(client.id(), client.firstName(), client.lastName(), client.age(),
+                            latest == null ? null : latest.weightKg, latest == null ? null : latest.heightCm);
+                }).toList();
+    }
+
     List<WellnessDtos.MeasurementView> measurements(Actor actor, Long clientId) {
         profiles.visibleClient(actor, clientId);
+        if (actor.role() == Role.NUTRITIONIST) {
+            requireFeature(profiles.clientProfile(clientId), isGloballyEnabled());
+        }
         return measurements.findByClientIdOrderByMeasuredOnAscIdAsc(clientId)
                 .stream().map(WellnessDtos.MeasurementView::of).toList();
     }
@@ -37,6 +53,9 @@ class WellnessService {
     WellnessDtos.MeasurementView addMeasurement(Actor actor, Long clientId, WellnessDtos.MeasurementInput input) {
         ClientProfile client = profiles.lockClient(clientId);
         profiles.visibleClient(actor, clientId);
+        if (actor.role() == Role.NUTRITIONIST) {
+            requireFeature(client, lockFlag().enabled);
+        }
         if (input.measuredOn().isAfter(LocalDate.now(clock)) || input.measuredOn().isBefore(client.birthDate)) {
             throw ApiErrors.badRequest("Measurement date is outside the client's lifetime");
         }
@@ -52,6 +71,7 @@ class WellnessService {
         measurement.heightCm = input.heightCm();
         measurement.bodyFatPercent = input.bodyFatPercent();
         measurement.muscleMassKg = input.muscleMassKg();
+        measurement.musclePercent = input.musclePercent();
         measurement.waistCm = input.waistCm();
         return WellnessDtos.MeasurementView.of(measurements.save(measurement));
     }
@@ -138,6 +158,7 @@ class WellnessService {
         plan.nutritionistId = resolveNutritionist(actor, client, plan, input.nutritionistId());
         plan.title = input.title().strip();
         plan.guidance = input.guidance().strip();
+        if (input.mealSchedule() != null) plan.mealSchedule = input.mealSchedule().strip();
         if (input.allowedFoods() != null) plan.allowedFoods = input.allowedFoods().strip();
         if (input.restrictedFoods() != null) plan.restrictedFoods = input.restrictedFoods().strip();
         plan.startsOn = input.startsOn();

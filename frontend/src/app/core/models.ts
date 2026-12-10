@@ -158,12 +158,39 @@ export interface ChangeRequest extends ChangeInput {
   reviewNotes: string | null;
 }
 
-export interface Exercise {
-  id: number;
+export interface ExerciseInput {
   name: string;
   muscleGroup: string;
   equipment: string;
   instructions: string;
+}
+
+export interface Exercise extends ExerciseInput {
+  id: number;
+}
+
+export interface StaffClient {
+  id: number;
+  firstName: string;
+  lastName: string;
+  age: number | null;
+  weightKg: number | null;
+  heightCm: number | null;
+}
+
+export interface StaffShift {
+  id: number;
+  staffId: number;
+  branchId: number;
+  workedOn: string;
+  checkedInAt: string;
+  checkedOutAt: string | null;
+  workedSeconds: number | null;
+}
+
+export interface StaffAttendanceReport {
+  shifts: StaffShift[];
+  totals: { staffId: number; firstName: string; lastName: string }[];
 }
 
 export interface ExerciseAssignment {
@@ -190,10 +217,15 @@ export interface Routine extends RoutineInput {
   trainerId: number;
 }
 
-export interface TrainingRule {
-  code: string;
+export interface TrainingRuleInput {
   title: string;
   instructions: string;
+  setRestSeconds?: number | null;
+  exerciseRestSeconds?: number | null;
+}
+
+export interface TrainingRule extends TrainingRuleInput {
+  code: string;
 }
 
 export interface PersonalRoutineDay {
@@ -206,6 +238,7 @@ export type NutritionStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 export interface NutritionInput {
   title: string;
   guidance: string;
+  mealSchedule?: string | null;
   allowedFoods?: string | null;
   restrictedFoods?: string | null;
   startsOn: string;
@@ -230,6 +263,9 @@ export interface MeasurementInput {
   weightKg: number;
   heightCm: number;
   muscleMassKg: number | null;
+  musclePercent?: number | null;
+  bodyFatPercent?: number | null;
+  waistCm?: number | null;
 }
 
 export interface Measurement extends MeasurementInput {

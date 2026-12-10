@@ -93,6 +93,10 @@ class TrainingService {
         TrainingRule rule = rules.findByCode(code).orElseThrow(() -> ApiErrors.notFound("Training rule"));
         rule.title = input.title().strip();
         rule.instructions = input.instructions().strip();
+        if (code.equals("REST")) {
+            if (input.setRestSeconds() != null) rule.setRestSeconds = input.setRestSeconds();
+            if (input.exerciseRestSeconds() != null) rule.exerciseRestSeconds = input.exerciseRestSeconds();
+        }
         return TrainingDtos.RuleView.of(rule);
     }
 

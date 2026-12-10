@@ -9,6 +9,7 @@ import {
   demoPassword,
   demoLanding,
   DemoState,
+  demoTrainingRules,
 } from './demo-data';
 import {
   Billing,
@@ -17,6 +18,7 @@ import {
   ChangeInput,
   ChangeRequest,
   LoginInput,
+  ExerciseInput,
   MeasurementInput,
   NutritionInput,
   OverdueOverride,
@@ -31,6 +33,8 @@ import {
   Slot,
   SlotWeek,
   StaffInput,
+  StaffShift,
+  TrainingRuleInput,
   Token,
 } from './models';
 import { SessionStore } from './session';
@@ -621,6 +625,100 @@ export class DemoStore {
     });
   }
 
+  staffClients() {
+    const actor = this.actor('TRAINER', 'NUTRITIONIST');
+    return this.clients()
+      .filter(({ id }) => actor.role === 'TRAINER' || this.nutritionAccess(id).enabled)
+      .map(({ id, firstName, lastName, age }) => {
+        const latest = actor.role === 'TRAINER' ? this.measurements(id).at(-1) : undefined;
+        return {
+          id,
+          firstName,
+          lastName,
+          age,
+          weightKg: latest?.weightKg ?? null,
+          heightCm: latest?.heightCm ?? null,
+        };
+      });
+  }
+
+  latestStaffShift() {
+    const actor = this.actor('TRAINER', 'NUTRITIONIST');
+    return this.state.staffShifts?.filter((shift) => shift.staffId === actor.id).at(-1) ?? null;
+  }
+
+  markStaffShift(checkingOut: boolean) {
+    const actor = this.actor('TRAINER', 'NUTRITIONIST');
+    return this.mutate((state) => {
+      const shifts = (state.staffShifts ??= []);
+      const open = shifts.find((shift) => shift.staffId === actor.id && !shift.checkedOutAt);
+      const timestamp = Date.now();
+      const instant = new Date(timestamp).toISOString();
+      if (checkingOut) {
+        requireDemo(
+          open && instant > open.checkedInAt,
+          'No hay un turno abierto que puedas cerrar.',
+        );
+        open.checkedOutAt = instant;
+        open.workedSeconds = Math.floor((timestamp - Date.parse(open.checkedInAt)) / 1000);
+        return open;
+      }
+
+      requireDemo(!open, 'Ya tienes un turno abierto.');
+      const branch = state.branches.find((item) => item.id === actor.branchId);
+      requireDemo(branch, 'Tu cuenta necesita una sede asignada.');
+      const shift: StaffShift = {
+        id: state.nextId++,
+        staffId: actor.id,
+        branchId: branch.id,
+        workedOn: branchClock(branch.timeZone, timestamp).date,
+        checkedInAt: instant,
+        checkedOutAt: null,
+        workedSeconds: null,
+      };
+      shifts.push(shift);
+      return shift;
+    });
+  }
+
+  staffAttendance(month: string, branchId?: number) {
+    this.actor('ADMIN');
+    const shifts = (this.state.staffShifts ?? []).filter(
+      (shift) => shift.workedOn.slice(0, 7) === month && (!branchId || shift.branchId === branchId),
+    );
+    const staffIds = new Set(shifts.map((shift) => shift.staffId));
+    const totals = this.state.accounts
+      .filter((account) => staffIds.has(account.id))
+      .map(({ id, firstName, lastName }) => ({ staffId: id, firstName, lastName }));
+    return { shifts, totals };
+  }
+
+  trainingRules() {
+    this.actor();
+    return this.state.trainingRules ?? demoTrainingRules;
+  }
+
+  saveTrainingRule(code: string, input: TrainingRuleInput) {
+    this.actor('TRAINER');
+    requireDemo(code === 'REST' || code === 'WARM_UP', 'No se encontró la regla de entrenamiento.');
+    return this.mutate((state) => {
+      const rules = (state.trainingRules ??= structuredClone(demoTrainingRules));
+      const rule = rules.find((item) => item.code === code)!;
+      Object.assign(rule, input);
+      return rule;
+    });
+  }
+
+  saveExercise(input: ExerciseInput) {
+    this.actor('TRAINER');
+    requireDemo(Object.values(input).every(Boolean), 'Completa todos los datos del ejercicio.');
+    return this.mutate((state) => {
+      const exercise = { ...input, id: state.nextId++ };
+      state.exercises.push(exercise);
+      return exercise;
+    });
+  }
+
   exercises() {
     this.actor();
     return this.state.exercises;
@@ -719,6 +817,9 @@ export class DemoStore {
 
   measurements(clientId: number) {
     this.client(clientId);
+    if (this.actor().role === 'NUTRITIONIST' && !this.nutritionAccess(clientId).enabled) {
+      throw new HttpErrorResponse({ status: 403 });
+    }
     return this.state.measurements
       .filter((item) => item.clientId === clientId)
       .map(({ clientId, ...measurement }) => measurement)
@@ -728,6 +829,9 @@ export class DemoStore {
   addMeasurement(clientId: number, input: MeasurementInput) {
     const actor = this.actor('ADMIN', 'TRAINER', 'NUTRITIONIST');
     const client = this.client(clientId);
+    if (actor.role === 'NUTRITIONIST' && !this.nutritionAccess(clientId).enabled) {
+      throw new HttpErrorResponse({ status: 403 });
+    }
     requireDemo(
       input.measuredOn <= today() &&
         input.measuredOn >= client.birthDate! &&
@@ -742,8 +846,8 @@ export class DemoStore {
         ...input,
         id: state.nextId++,
         recordedById: actor.id,
-        bodyFatPercent: null,
-        waistCm: null,
+        bodyFatPercent: input.bodyFatPercent ?? null,
+        waistCm: input.waistCm ?? null,
       };
       state.measurements.push({ ...measurement, clientId });
       return measurement;
