@@ -347,6 +347,34 @@ class AgdiApplicationTests {
     }
 
     @Test
+    void publishesCarouselImagesAndThemeFromTheLandingEditor() throws Exception {
+        String admin = bearer(adminToken());
+        String entries = "/api/admin/landing/entries";
+        String images = "brand/training.jpg | Strength training\nhttps://example.com/cardio.jpg | Cardio training";
+        String payload = new tools.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
+                "hero_images", images, "theme_accent", "#4ade80",
+                "theme_dark", "#202020", "theme_light", "#fefefe"));
+
+        try {
+            mvc.perform(put(entries).header(HttpHeaders.AUTHORIZATION, admin)
+                    .contentType(MediaType.APPLICATION_JSON).content(payload))
+                    .andExpect(status().isNoContent());
+            mvc.perform(get(entries + "/hero_images").header(HttpHeaders.AUTHORIZATION, admin))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.value").value(images));
+            mvc.perform(get("/api/landing")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.heroImages").value(images))
+                    .andExpect(jsonPath("$.theme.accent").value("#4ade80"))
+                    .andExpect(jsonPath("$.theme.dark").value("#202020"))
+                    .andExpect(jsonPath("$.theme.light").value("#fefefe"));
+        } finally {
+            for (String key : List.of("hero_images", "theme_accent", "theme_dark", "theme_light")) {
+                mvc.perform(delete(entries + "/" + key).header(HttpHeaders.AUTHORIZATION, admin))
+                        .andExpect(status().isNoContent());
+            }
+        }
+    }
+
+    @Test
     void gatesNutritionPlansWithGlobalOrClientFlagAndShowsOnlyActivePlansToClient() throws Exception {
         String admin = adminToken();
         String nutritionist = nutritionistToken();

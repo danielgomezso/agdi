@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BranchStatus } from './core/branch-status';
 import { addDays, branchClock, isoWeekday, today } from './core/dates';
 import { formData, person, readText } from './core/form-data';
@@ -29,7 +31,15 @@ import {
   TrainingRule,
 } from './core/models';
 
+const portalViews = [
+  { id: 'branch', label: 'Mi Sede y Cupos' },
+  { id: 'routines', label: 'Mis Rutinas' },
+  { id: 'membership', label: 'Mi Ficha y Suscripción' },
+  { id: 'nutrition', label: 'Mi Nutrición' },
+] as const;
+
 @Component({
+  imports: [RouterLink],
   providers: [BranchStatus],
   host: { class: 'brand-page vida-page' },
   templateUrl: './portal.html',
@@ -37,6 +47,12 @@ import {
 })
 export class Portal {
   private readonly api = inject(GymApi);
+  private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+  protected readonly views = portalViews;
+  protected readonly activeView = computed(() => {
+    const view = this.query().get('view');
+    return this.views.find(({ id }) => id === view)?.id ?? 'branch';
+  });
   protected readonly branchStatus = inject(BranchStatus);
   protected readonly loadOperation = new Operation();
   protected readonly saveOperation = new Operation();
@@ -128,6 +144,7 @@ export class Portal {
   protected readonly latestBirthDate = addDays(this.today, -1);
 
   constructor() {
+    void this.api.landing().catch(() => undefined);
     void this.load();
   }
 

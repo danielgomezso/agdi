@@ -109,9 +109,17 @@ export interface MembershipPackage {
   currencyCode: string;
 }
 
+export interface LandingTheme {
+  accent: string;
+  dark: string;
+  light: string;
+}
+
 export interface LandingContent {
   gymName: string;
   hero: { title: string; description: string };
+  heroImages?: string | null;
+  theme?: { [Key in keyof LandingTheme]: string | null } | null;
   about: { title: string; description: string };
   buttons: { plans: string; branches: string; portal: string };
   demoNotice: string;

@@ -24,7 +24,8 @@ final class LandingDtos {
     record Story(String mission, String vision, String values, String team) {}
 
     record Contact(String email, String instagramUrl, String facebookUrl) {}
+    record Theme(String accent, String dark, String light) {}
 
     record Landing(String gymName, Section hero, Section about, Buttons buttons, String demoNotice,
-                   String benefits, Story story, Contact contact) {}
+                   String benefits, Story story, Contact contact, String heroImages, Theme theme) {}
 }

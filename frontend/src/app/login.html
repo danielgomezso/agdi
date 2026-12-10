@@ -3,6 +3,7 @@
   aria-labelledby="login-title"
   [class.with-demo]="useMock"
 >
+  <a class="back-link" routerLink="/"> <span aria-hidden="true">←</span> Volver al inicio </a>
   <div class="login-card card">
     <img class="brand-logo" src="brand/vida-fitness-logo.png" alt="Vida Fitness Gimnasio" />
     <h1 id="login-title">{{ registering() ? 'Crea tu cuenta' : 'Ingresa a Vida Fitness' }}</h1>
@@ -70,10 +71,6 @@
     @if (operation.busy()) {
       <p role="status">Iniciando sesión…</p>
     }
-    <div class="platform-seal">
-      <img src="brand/agdi-mark.png" alt="" width="26" height="26" />
-      <span>Powered by AGDI</span>
-    </div>
   </div>
 
   @if (useMock) {
@@ -93,4 +90,8 @@
       </div>
     </aside>
   }
+  <div class="platform-seal login-seal">
+    <img src="brand/agdi-mark.png" alt="" width="20" height="20" />
+    <span>Powered by AGDI</span>
+  </div>
 </section>

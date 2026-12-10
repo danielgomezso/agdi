@@ -1,0 +1,73 @@
+.carousel {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--vida-charcoal);
+}
+
+.carousel-photos {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 700ms ease-in-out;
+
+  &.active {
+    opacity: 1;
+  }
+}
+
+.carousel-controls {
+  display: flex;
+  justify-self: end;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem;
+  padding: 0.25rem;
+  border-radius: 2rem;
+  color: var(--vida-white);
+  background: color-mix(in srgb, var(--vida-charcoal) 90%, transparent);
+  font-size: 0.78rem;
+  font-weight: 700;
+
+  button {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    border: 0;
+    border-radius: 2rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-weight: 750;
+    font-size: 1.35rem;
+    line-height: 1;
+  }
+
+  button:hover {
+    background: var(--vida-green);
+    color: var(--vida-charcoal);
+  }
+
+  .rotation {
+    padding-inline: 0.75rem;
+    font-size: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  img {
+    transition: none;
+  }
+}

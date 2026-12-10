@@ -13,20 +13,58 @@ h1 {
   line-height: 1.04;
 }
 
-.hero-branches {
-  background: var(--vida-orange);
-  border-color: var(--vida-orange);
-}
-
-.portal-link {
-  color: inherit;
-  text-underline-offset: 0.25em;
-}
-
 .public-details {
   display: grid;
   gap: clamp(2rem, 5vw, 4rem);
   padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.sequence-stage {
+  display: grid;
+  isolation: isolate;
+  background: var(--vida-charcoal);
+}
+
+.sequence-stage > * {
+  grid-area: 1 / 1;
+}
+
+app-scroll-sequence {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  pointer-events: none;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #0009, #0005);
+    content: '';
+  }
+}
+
+.sequence-content {
+  position: relative;
+  gap: clamp(3.5rem, 9vw, 8rem);
+  padding-block: clamp(3rem, 8vw, 7rem);
+  color: var(--vida-white);
+  --brand-text: var(--vida-white);
+  --brand-card: color-mix(in srgb, var(--vida-charcoal) 91%, transparent);
+  --brand-border: color-mix(in srgb, var(--vida-white) 24%, transparent);
+
+  h2,
+  .team-heading {
+    display: table;
+    padding: 0.4rem 0.8rem;
+    margin-inline-start: -0.25rem;
+    border-radius: 0.45rem;
+    background: var(--brand-card);
+    font-size: clamp(1.4rem, 3vw, 2.25rem);
+  }
+
+  .team-heading {
+    font-size: 1.1rem;
+  }
 }
 
 #plans .action {
@@ -37,6 +75,7 @@ h1 {
   border-top: 0.25rem solid var(--vida-green);
 }
 .plan-price {
+  color: var(--vida-green);
   font-size: 1.5rem;
 }
 .team-heading {
@@ -59,16 +98,54 @@ h1 {
   }
 }
 
-.schedule {
+.location-phone {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 0.75rem;
-  font-size: 0.9rem;
+  width: fit-content;
+  margin-block: 1rem;
+  text-underline-offset: 0.2em;
+  font-size: clamp(1.2rem, 3vw, 1.45rem);
+  font-weight: 800;
+
+  span {
+    color: var(--brand-muted);
+    font-size: 0.78rem;
+    font-weight: 650;
+  }
+}
+
+.schedule-card {
+  margin-block: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--brand-border);
+  border-radius: 0.85rem;
+  background: var(--brand-background);
+
+  h4 {
+    margin: 0;
+  }
+}
+
+.schedule {
+  margin: 0.45rem 0 0;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+
+  div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding-block: 0.42rem;
+  }
+
+  div + div {
+    border-block-start: 1px solid var(--brand-border);
+  }
 
   dd {
     margin: 0;
     display: grid;
     justify-items: end;
+    font-weight: 700;
   }
 }
 

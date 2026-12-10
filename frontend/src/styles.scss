@@ -45,10 +45,10 @@ a {
   --brand-text: var(--vida-charcoal);
   --brand-accent: var(--vida-green);
   --brand-on-accent: var(--vida-charcoal);
-  --brand-accent-hover: #9af5c6;
+  --brand-accent-hover: color-mix(in srgb, var(--vida-green) 47%, var(--vida-white));
   --brand-card: var(--vida-white);
-  --brand-border: #d5ddd7;
-  --brand-muted: #526058;
+  --brand-border: color-mix(in srgb, var(--vida-charcoal) 17%, var(--vida-white));
+  --brand-muted: color-mix(in srgb, var(--vida-charcoal) 77%, var(--vida-white));
   --brand-alert: var(--vida-orange);
   --brand-alert-surface: #fff1eb;
 }
@@ -351,11 +351,6 @@ textarea {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: clamp(1.25rem, 4vw, 3rem);
   align-items: center;
-  img {
-    width: 100%;
-    height: auto;
-    border-radius: 1rem;
-  }
   @media (max-width: 760px) {
     grid-template-columns: 1fr;
   }

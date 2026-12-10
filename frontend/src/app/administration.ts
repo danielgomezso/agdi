@@ -4,6 +4,12 @@ import { addDays, branchTimestamp, isoWeekday, today } from './core/dates';
 import { credentials, formData, person, registration } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
 import {
+  defaultHeroImages,
+  defaultLandingTheme,
+  heroSlides,
+  landingTheme,
+} from './core/landing-design';
+import {
   coveredThisMonth,
   formatAmount,
   membershipLabels,
@@ -43,6 +49,7 @@ const modules = [
 const landingFields = [
   { key: 'hero_title', label: 'Eslogan' },
   { key: 'hero_description', label: 'Bienvenida' },
+  { key: 'hero_images', label: 'Fotos del carrusel' },
   { key: 'about_title', label: 'Título de la historia' },
   { key: 'about_description', label: 'Historia' },
   { key: 'mission', label: 'Misión' },
@@ -51,7 +58,17 @@ const landingFields = [
   { key: 'contact_email', label: 'Correo de contacto', type: 'email' },
   { key: 'instagram_url', label: 'Enlace de Instagram', type: 'url' },
   { key: 'facebook_url', label: 'Enlace de Facebook', type: 'url' },
+  { key: 'theme_accent', label: 'Verde de acento', type: 'color' },
+  { key: 'theme_dark', label: 'Tono carbón', type: 'color' },
+  { key: 'theme_light', label: 'Tono claro', type: 'color' },
 ] as const satisfies readonly { key: string; label: string; type?: string }[];
+
+const landingDesignDefaults: Record<string, string> = {
+  hero_images: defaultHeroImages,
+  theme_accent: defaultLandingTheme.accent,
+  theme_dark: defaultLandingTheme.dark,
+  theme_light: defaultLandingTheme.light,
+};
 
 function field(data: FormData, name: string): string {
   return String(data.get(name) ?? '').trim();
@@ -225,7 +242,10 @@ export class Administration {
       this.memberships.set(memberships);
       this.globalNutrition.set(nutrition.enabled);
       this.staff.set(staff);
-      this.landingEntries.set(Object.fromEntries(entries.map(({ key, value }) => [key, value])));
+      this.landingEntries.set({
+        ...landingDesignDefaults,
+        ...Object.fromEntries(entries.map(({ key, value }) => [key, value])),
+      });
       this.team.set(
         (this.landingEntries()['team'] ?? '')
           .split(/[;\n]/)
@@ -295,6 +315,28 @@ export class Administration {
       this.landingFields.map(({ key }) => [key, field(data, key)]),
     );
     void this.operation.run(async () => {
+      const slides = heroSlides(entries['hero_images']);
+      const lines = entries['hero_images'].split(/\r?\n/).filter((line) => line.trim());
+      if (slides.length < 2 || slides.length !== lines.length) {
+        throw new Error(
+          'Incluye al menos dos fotos con una dirección válida y una descripción por línea.',
+        );
+      }
+      const theme = {
+        accent: entries['theme_accent'],
+        dark: entries['theme_dark'],
+        light: entries['theme_light'],
+      };
+      const colors = landingTheme(theme);
+      if (
+        colors.accent !== theme.accent ||
+        colors.dark !== theme.dark ||
+        colors.light !== theme.light
+      ) {
+        throw new Error(
+          'Elige un verde de acento y tonos neutros claro y carbón con suficiente contraste.',
+        );
+      }
       await this.api.saveLanding(entries);
       this.landingEntries.update((current) => ({ ...current, ...entries }));
       this.operation.notice.set('Contenido publicado en la landing.');

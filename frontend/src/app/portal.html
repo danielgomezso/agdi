@@ -1,8 +1,8 @@
 <section class="brand-content dashboard">
   <div class="page-heading">
-    <h1>Portal del cliente</h1>
     @if (profile(); as client) {
-      <p>Hola, {{ client.firstName }} · {{ branchName(client.branchId) }}</p>
+      <h1>Hola, {{ client.firstName }}</h1>
+      <p class="branch-name">{{ branchName(client.branchId) }}</p>
     }
   </div>
   @if (loadOperation.busy() && !profile()) {
@@ -28,35 +28,26 @@
             Regulariza tu pago para volver a reservar cupos y editar tu rutina personal. Tu ficha y
             tu estado de cuenta siguen disponibles para consulta.
           } @else {
-            <strong>Tu cuenta tiene restricciones.</strong> Contacta a administración para revisar tu
-            membresía.
+            <strong>Tu cuenta tiene restricciones.</strong> Contacta a administración para revisar
+            tu membresía.
           }
         </p>
       }
 
-      <div class="dashboard-grid">
-        <section class="card" aria-labelledby="billing-title">
-          <h2 id="billing-title">Mi suscripción</h2>
-          <p>
-            <strong>{{ packageName(membership.packageId) }}</strong> ·
-            {{ membershipLabels[membership.status] }}
-          </p>
-          <h3>Estado de cuenta</h3>
-          <ul class="record-list">
-            @for (payment of membership.payments; track payment.id) {
-              <li>
-                {{ payment.paidOn ?? payment.dueOn }} ·
-                {{ formatAmount(payment.amountDue, payment.currencyCode) }} ·
-                {{ paymentLabels[payment.status] }}
-              </li>
-            } @empty {
-              <li>Aún no hay pagos registrados.</li>
-            }
-          </ul>
-        </section>
+      <nav class="portal-navigation" aria-label="Secciones de mi cuenta">
+        @for (view of views; track view.id) {
+          <a
+            [routerLink]="[]"
+            [queryParams]="{ view: view.id === 'branch' ? null : view.id }"
+            [attr.aria-current]="activeView() === view.id ? 'page' : null"
+            >{{ view.label }}</a
+          >
+        }
+      </nav>
 
+      <div class="dashboard-grid" [hidden]="activeView() !== 'branch'">
         <section class="card wide" aria-labelledby="reserve-title">
-          <h2 id="reserve-title">Mi gimnasio y cupos</h2>
+          <h2 id="reserve-title">Mi sede y cupos</h2>
           @if (homeBranch(); as branch) {
             @let open = branchStatus.isOpen(branch);
             <p>
@@ -145,7 +136,7 @@
                 </select>
               </label>
               <button
-                class="action reserve-action"
+                class="action"
                 type="submit"
                 [disabled]="!selectedSlot() || slotsOperation.busy()"
               >
@@ -232,7 +223,9 @@
             }
           </ul>
         </section>
+      </div>
 
+      <div class="dashboard-grid" [hidden]="activeView() !== 'routines'">
         <section class="card wide" aria-labelledby="routine-title">
           <h2 id="routine-title">Mis rutinas</h2>
           <div class="actions" role="group" aria-label="Tipo de rutina">
@@ -340,62 +333,9 @@
             </form>
           }
         </section>
+      </div>
 
-        @if (plans(); as nutrition) {
-          <section class="card nutrition-card" aria-labelledby="nutrition-title">
-            <h2 id="nutrition-title">Mi nutrición</h2>
-            @for (plan of nutrition; track plan.id) {
-              <h3>{{ plan.title }}</h3>
-              @if (plan.mealSchedule) {
-                <h4>Comidas por tiempo</h4>
-                <p class="nutrition-text">{{ plan.mealSchedule }}</p>
-              }
-              <p class="nutrition-text">{{ plan.guidance }}</p>
-              <h4>Alimentos recomendados</h4>
-              <p class="nutrition-text">
-                {{ plan.allowedFoods || 'Tu plan aún no incluye esta lista.' }}
-              </p>
-              <h4>Alimentos a evitar</h4>
-              <p class="nutrition-text">
-                {{ plan.restrictedFoods || 'Tu plan aún no incluye esta lista.' }}
-              </p>
-            } @empty {
-              <p>Aún no hay planes nutricionales activos.</p>
-            }
-            <p class="hydration">Lleva tu botella y aprovecha las pausas para tomar agua.</p>
-          </section>
-        }
-
-        <section class="card" aria-labelledby="measurements-title">
-          <h2 id="measurements-title">Mis mediciones</h2>
-          <h3>Peso (kg)</h3>
-          <ul class="chart" aria-label="Evolución del peso en kilogramos">
-            @for (item of weightSeries(); track $index) {
-              <li>
-                <time [attr.datetime]="item.date">{{ item.date }}</time
-                ><span class="bar" aria-hidden="true"
-                  ><span [style.width.%]="(item.value / weightScale()) * 100"></span></span
-                ><strong>{{ item.value }} kg</strong>
-              </li>
-            } @empty {
-              <li>Aún no hay mediciones de peso.</li>
-            }
-          </ul>
-          <h3>Musculatura (%)</h3>
-          <ul class="chart muscle" aria-label="Evolución del porcentaje de masa muscular">
-            @for (item of muscleSeries(); track $index) {
-              <li>
-                <time [attr.datetime]="item.date">{{ item.date }}</time
-                ><span class="bar" aria-hidden="true"
-                  ><span [style.width.%]="item.value"></span></span
-                ><strong>{{ item.value }} %</strong>
-              </li>
-            } @empty {
-              <li>Aún no hay mediciones de masa muscular.</li>
-            }
-          </ul>
-        </section>
-
+      <div class="dashboard-grid" [hidden]="activeView() !== 'membership'">
         <section class="card" aria-labelledby="profile-title">
           <h2 id="profile-title">Mi ficha</h2>
           <p>
@@ -438,6 +378,90 @@
             </form>
           }
         </section>
+
+        <section class="card" aria-labelledby="billing-title">
+          <h2 id="billing-title">Mi suscripción</h2>
+          <p>
+            <strong>{{ packageName(membership.packageId) }}</strong> ·
+            {{ membershipLabels[membership.status] }}
+          </p>
+          <h3>Estado de cuenta</h3>
+          <ul class="record-list">
+            @for (payment of membership.payments; track payment.id) {
+              <li>
+                {{ payment.paidOn ?? payment.dueOn }} ·
+                {{ formatAmount(payment.amountDue, payment.currencyCode) }} ·
+                {{ paymentLabels[payment.status] }}
+              </li>
+            } @empty {
+              <li>Aún no hay pagos registrados.</li>
+            }
+          </ul>
+        </section>
+
+        <section class="card wide" aria-labelledby="measurements-title">
+          <h2 id="measurements-title">Mis mediciones</h2>
+          <h3>Peso (kg)</h3>
+          <ul class="chart" aria-label="Evolución del peso en kilogramos">
+            @for (item of weightSeries(); track $index) {
+              <li>
+                <time [attr.datetime]="item.date">{{ item.date }}</time><span
+                  class="bar"
+                  aria-hidden="true"
+                  ><span [style.width.%]="(item.value / weightScale()) * 100"></span></span
+                ><strong>{{ item.value }} kg</strong>
+              </li>
+            } @empty {
+              <li>Aún no hay mediciones de peso.</li>
+            }
+          </ul>
+          <h3>Musculatura (%)</h3>
+          <ul class="chart muscle" aria-label="Evolución del porcentaje de masa muscular">
+            @for (item of muscleSeries(); track $index) {
+              <li>
+                <time [attr.datetime]="item.date">{{ item.date }}</time><span
+                  class="bar"
+                  aria-hidden="true"
+                  ><span [style.width.%]="item.value"></span></span
+                ><strong>{{ item.value }} %</strong>
+              </li>
+            } @empty {
+              <li>Aún no hay mediciones de masa muscular.</li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <div class="dashboard-grid" [hidden]="activeView() !== 'nutrition'">
+        @if (plans(); as nutrition) {
+          <section class="card wide" aria-labelledby="nutrition-title">
+            <h2 id="nutrition-title">Mi nutrición</h2>
+            @for (plan of nutrition; track plan.id) {
+              <h3>{{ plan.title }}</h3>
+              @if (plan.mealSchedule) {
+                <h4>Comidas por tiempo</h4>
+                <p class="nutrition-text">{{ plan.mealSchedule }}</p>
+              }
+              <p class="nutrition-text">{{ plan.guidance }}</p>
+              <h4>Alimentos recomendados</h4>
+              <p class="nutrition-text">
+                {{ plan.allowedFoods || 'Tu plan aún no incluye esta lista.' }}
+              </p>
+              <h4>Alimentos a evitar</h4>
+              <p class="nutrition-text">
+                {{ plan.restrictedFoods || 'Tu plan aún no incluye esta lista.' }}
+              </p>
+            } @empty {
+              <p>Aún no hay planes nutricionales activos.</p>
+            }
+            <p class="hydration">Lleva tu botella y aprovecha las pausas para tomar agua.</p>
+          </section>
+        } @else {
+          <section class="card wide" aria-labelledby="nutrition-title">
+            <h2 id="nutrition-title">Mi nutrición</h2>
+            <p>El módulo de nutrición aún no está habilitado para tu cuenta.</p>
+          </section>
+        }
       </div>
     }
   }

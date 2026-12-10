@@ -9,108 +9,112 @@
           <a class="action" routerLink="/" fragment="plans">{{
             page.buttons.plans ?? 'Ver planes'
           }}</a>
-          <a class="action hero-branches" routerLink="/" fragment="branches">{{
+          <a class="action" routerLink="/" fragment="branches">{{
             page.buttons.branches ?? 'Sedes'
-          }}</a>
-          <a class="portal-link" routerLink="/portal">{{
-            page.buttons.portal ?? 'Ir al portal del cliente'
           }}</a>
         </div>
       }
     </div>
-    <img
-      src="brand/vida-fitness-training.jpg"
-      width="1672"
-      height="941"
-      alt="Dos personas entrenan con mancuernas en un gimnasio"
-      fetchpriority="high"
-    />
+    <app-hero-carousel [images]="content()?.heroImages ?? null" />
   </div>
 </section>
 
 @if (content(); as page) {
-  <div class="brand-content public-details">
-    <section id="plans" aria-labelledby="plans-title">
-      <h2 id="plans-title">Planes de membresía</h2>
-      <div class="card-grid">
-        @for (plan of packages(); track plan.id) {
-          <article class="card plan-card">
-            <h3>{{ plan.name }}</h3>
-            <p>{{ plan.description }}</p>
-            <p>
-              <strong class="plan-price">{{ formatAmount(plan.price, plan.currencyCode) }}</strong>
-              / {{ plan.durationDays }} días
-            </p>
-          </article>
-        }
-      </div>
-      @if (packages().length) {
-        <a class="action" routerLink="/register">Inscribirse</a>
-      }
-    </section>
-
-    @if (benefits().length) {
-      <section aria-labelledby="benefits-title">
-        <h2 id="benefits-title">¿Por qué elegirnos?</h2>
+  <div class="sequence-stage">
+    <app-scroll-sequence aria-hidden="true" />
+    <div class="brand-content public-details sequence-content">
+      <section id="plans" aria-labelledby="plans-title">
+        <h2 id="plans-title">Planes de membresía</h2>
         <div class="card-grid">
-          @for (benefit of benefits(); track $index) {
-            <article class="card benefit-card">
-              <h3>{{ benefit[0] }}</h3>
-              <p>{{ benefit[1] }}</p>
+          @for (plan of packages(); track plan.id) {
+            <article class="card plan-card">
+              <h3>{{ plan.name }}</h3>
+              <p>{{ plan.description }}</p>
+              <p>
+                <strong class="plan-price">{{
+                  formatAmount(plan.price, plan.currencyCode)
+                }}</strong>
+                / {{ plan.durationDays }} días
+              </p>
             </article>
           }
         </div>
+        @if (packages().length) {
+          <a class="action" routerLink="/register">Inscribirse</a>
+        }
       </section>
-    }
 
-    <section aria-labelledby="about-title">
-      <h2 id="about-title">Sobre Nosotros</h2>
-      <div class="card-grid">
-        <article class="card">
-          <h3>Historia</h3>
-          @if (page.about.title) {
-            <strong>{{ page.about.title }}</strong>
-          }
-          <p>{{ page.about.description }}</p>
-        </article>
-        @if (page.story; as story) {
-          @if (story.mission) {
-            <article class="card">
-              <h3>Misión</h3>
-              <p>{{ story.mission }}</p>
-            </article>
-          }
-          @if (story.vision) {
-            <article class="card">
-              <h3>Visión</h3>
-              <p>{{ story.vision }}</p>
-            </article>
-          }
-          @if (story.values) {
-            <article class="card">
-              <h3>Valores</h3>
-              <p>{{ story.values }}</p>
-            </article>
-          }
-        }
-      </div>
-      @if (team().length) {
-        <h3 class="team-heading">Nuestro equipo</h3>
+      @if (benefits().length) {
+        <section aria-labelledby="benefits-title">
+          <h2 id="benefits-title">¿Por qué elegirnos?</h2>
+          <div class="card-grid">
+            @for (benefit of benefits(); track $index) {
+              <article class="card benefit-card">
+                <h3>{{ benefit[0] }}</h3>
+                <p>{{ benefit[1] }}</p>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      <section aria-labelledby="about-title">
+        <h2 id="about-title">Sobre Nosotros</h2>
         <div class="card-grid">
-          @for (member of team(); track $index) {
-            <article class="card team-card">
-              <img src="brand/vida-fitness-mark.png" width="54" height="54" alt="" loading="lazy" />
-              <div>
-                <h4>{{ member[0] }}</h4>
-                <strong>{{ member[1] }}</strong>
-                <p>{{ member[2] }}</p>
-              </div>
-            </article>
+          <article class="card">
+            <h3>Historia</h3>
+            @if (page.about.title) {
+              <strong>{{ page.about.title }}</strong>
+            }
+            <p>{{ page.about.description }}</p>
+          </article>
+          @if (page.story; as story) {
+            @if (story.mission) {
+              <article class="card">
+                <h3>Misión</h3>
+                <p>{{ story.mission }}</p>
+              </article>
+            }
+            @if (story.vision) {
+              <article class="card">
+                <h3>Visión</h3>
+                <p>{{ story.vision }}</p>
+              </article>
+            }
+            @if (story.values) {
+              <article class="card">
+                <h3>Valores</h3>
+                <p>{{ story.values }}</p>
+              </article>
+            }
           }
         </div>
-      }
-    </section>
+        @if (team().length) {
+          <h3 class="team-heading">Nuestro equipo</h3>
+          <div class="card-grid">
+            @for (member of team(); track $index) {
+              <article class="card team-card">
+                <img
+                  src="brand/vida-fitness-mark.png"
+                  width="54"
+                  height="54"
+                  alt=""
+                  loading="lazy"
+                />
+                <div>
+                  <h4>{{ member[0] }}</h4>
+                  <strong>{{ member[1] }}</strong>
+                  <p>{{ member[2] }}</p>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  </div>
 
+  <div class="brand-content public-details">
     <section id="branches" aria-labelledby="branches-title">
       <h2 id="branches-title">Sedes y horarios</h2>
       <div class="card-grid">
@@ -123,21 +127,29 @@
               open ? 'Abierto' : 'Cerrado'
             }}</span>
             <p>{{ branch.address }}</p>
-            <p>
-              <a [href]="'tel:' + branch.phone">{{ branch.phone }}</a>
-            </p>
-            <dl class="schedule">
-              @for (day of weekdays; track day; let index = $index) {
-                <dt>{{ day }}</dt>
-                <dd>
-                  @for (hours of location.hours[index]; track $index) {
-                    <span>{{ hours.opensAt.slice(0, 5) }}–{{ hours.closesAt.slice(0, 5) }}</span>
-                  } @empty {
-                    Cerrado
-                  }
-                </dd>
-              }
-            </dl>
+            <a class="location-phone" [href]="'tel:' + branch.phone">
+              <span>Teléfono</span>
+              {{ branch.phone }}
+            </a>
+            <div class="schedule-card">
+              <h4>Horario de atención</h4>
+              <dl class="schedule">
+                @for (day of weekdays; track day; let index = $index) {
+                  <div>
+                    <dt>{{ day }}</dt>
+                    <dd>
+                      @for (hours of location.hours[index]; track $index) {
+                        <span
+                          >{{ hours.opensAt.slice(0, 5) }}–{{ hours.closesAt.slice(0, 5) }}</span
+                        >
+                      } @empty {
+                        Cerrado
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </div>
             <iframe
               [src]="location.embed"
               [title]="'Mapa de la zona de ' + branch.name"
