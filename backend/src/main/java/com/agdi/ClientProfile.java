@@ -25,5 +25,5 @@ class ClientProfile {
     @Enumerated(EnumType.STRING)
     OverdueOverride overdueOverride;
 
-    boolean nutritionEnabled;
+    Boolean nutritionEnabled;
 }

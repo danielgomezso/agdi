@@ -51,7 +51,7 @@ class ProfileController {
     @PreAuthorize("hasRole('CLIENT')")
     @Transactional
     ProfileDtos.Profile update(@AuthenticationPrincipal Actor actor, @Valid @RequestBody ProfileDtos.UpdateClient input) {
-        billing.requireCurrent(profiles.lockClient(actor.id()));
+        billing.requireUnrestricted(profiles.lockClient(actor.id()));
         return profiles.update(actor, input);
     }
 

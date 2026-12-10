@@ -10,11 +10,14 @@ import org.springframework.data.repository.query.Param;
 
 interface SubscriptionPaymentRepository extends JpaRepository<SubscriptionPayment, Long> {
     List<SubscriptionPayment> findByClientIdOrderByStartsOnDesc(Long clientId);
+    List<SubscriptionPayment> findByPaymentStatusAndPaidOnBetween(
+            PaymentStatus status, LocalDate from, LocalDate to);
 
     @Query("""
             select count(payment) > 0 from SubscriptionPayment payment
             where payment.clientId = :clientId and payment.paymentStatus = com.agdi.PaymentStatus.PAID
-                and payment.startsOn <= :today and (payment.startsOn >= :monthStart or payment.endsOn >= :graceEnd)
+                and payment.paidOn <= :today and payment.startsOn <= :today
+                and (payment.startsOn >= :monthStart or payment.endsOn >= :graceEnd)
             """)
     boolean hasPaidCoverage(@Param("clientId") Long clientId, @Param("monthStart") LocalDate monthStart,
                             @Param("graceEnd") LocalDate graceEnd, @Param("today") LocalDate today);

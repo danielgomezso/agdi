@@ -43,7 +43,7 @@ class PersonalRoutineController {
     @Transactional
     Day save(@AuthenticationPrincipal Actor actor, @PathVariable @Min(1) @Max(7) int day,
              @Valid @RequestBody DayInput input) {
-        billing.requireCurrent(profiles.lockClient(actor.id()));
+        billing.requireUnrestricted(profiles.lockClient(actor.id()));
         String exercises = input.exercises().strip();
         jdbc.update("""
                 DELETE FROM personal_routine_days WHERE client_id = ? AND iso_day_of_week = ?

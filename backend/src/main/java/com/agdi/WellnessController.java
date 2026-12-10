@@ -63,6 +63,11 @@ class WellnessController {
         return wellness.changeFlag(clientId, input.enabled());
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/admin/clients/{clientId}/features/nutrition")
+    WellnessDtos.NutritionAccess resetFlag(@PathVariable Long clientId) {
+        return wellness.changeFlag(clientId, null);
+    }
+
     @GetMapping("/features/nutrition")
     @PreAuthorize("hasRole('CLIENT')")
     WellnessDtos.FlagView ownFlag(@AuthenticationPrincipal Actor actor) {

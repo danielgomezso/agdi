@@ -147,6 +147,9 @@ class AgdiApplicationTests {
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"mode":"WAIVED"}
                         """)).andExpect(status().isOk()).andExpect(jsonPath("$.restricted").value(false));
+        mvc.perform(put("/api/profile/personal-routine/1").header(HttpHeaders.AUTHORIZATION, bearer(client))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"exercises\":\"Squats\"}"))
+                .andExpect(status().isOk());
         overdueJob.refreshMemberships();
         mvc.perform(put(override).header(HttpHeaders.AUTHORIZATION, bearer(admin))
                 .contentType(MediaType.APPLICATION_JSON).content("""
@@ -298,6 +301,52 @@ class AgdiApplicationTests {
     }
 
     @Test
+    void protectsTheReportAndPublishesBranchAndLandingChanges() throws Exception {
+        String admin = bearer(adminToken());
+        String trainer = bearer(trainerToken());
+        String report = "/api/admin/report?month=2026-11";
+        mvc.perform(get(report).header(HttpHeaders.AUTHORIZATION, trainer))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(report).header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.income.CRC").value(99000))
+                .andExpect(jsonPath("$.memberships[0].status").isString());
+
+        String branch = """
+                {"name":"New branch","address":"Temporary address","phone":"4000-0000",
+                 "timeZone":"America/Costa_Rica","mapsUrl":"https://www.google.com/maps/search/?query=Escazu",
+                 "exceptionallyClosed":false,"availability":{"slotCapacity":10,
+                 "schedules":[{"isoDayOfWeek":1,"opensAt":"06:00","closesAt":"18:00"}]}}
+                """;
+        String created = mvc.perform(post("/api/admin/branches").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content(branch))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.schedules", hasSize(1)))
+                .andReturn().getResponse().getContentAsString();
+        int branchId = JsonPath.read(created, "$.id");
+        mvc.perform(put("/api/admin/branches/" + branchId).header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content(branch.replace("New branch", "Edited branch")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Edited branch"));
+        mvc.perform(delete("/api/admin/branches/" + branchId).header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/branches/1").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/branches")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == 1)].schedules[*].opensAt").isNotEmpty());
+
+        String landing = "/api/admin/landing/entries";
+        String original = mvc.perform(get(landing + "/hero_title").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        mvc.perform(put(landing).header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"hero_title\":\"Updated slogan\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/landing")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.hero.title").value("Updated slogan"));
+        String previousTitle = JsonPath.read(original, "$.value");
+        mvc.perform(put(landing + "/hero_title").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content(new tools.jackson.databind.ObjectMapper()
+                        .writeValueAsString(java.util.Map.of("value", previousTitle)))).andExpect(status().isOk());
+    }
+
+    @Test
     void gatesNutritionPlansWithGlobalOrClientFlagAndShowsOnlyActivePlansToClient() throws Exception {
         String admin = adminToken();
         String nutritionist = nutritionistToken();
@@ -320,6 +369,10 @@ class AgdiApplicationTests {
         mvc.perform(post(plans).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist))
                 .contentType(MediaType.APPLICATION_JSON).content(draft)).andExpect(status().isForbidden());
         setFlag(admin, global, true);
+        setFlag(admin, individual, false);
+        mvc.perform(get(plans).header(HttpHeaders.AUTHORIZATION, bearer(client))).andExpect(status().isForbidden());
+        mvc.perform(delete(individual).header(HttpHeaders.AUTHORIZATION, bearer(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(true));
         mvc.perform(get(roster).header(HttpHeaders.AUTHORIZATION, bearer(nutritionist)))
                 .andExpect(status().isOk()).andExpect(jsonPath(rosterEntry, hasSize(1)));
         mvc.perform(get(plans).header(HttpHeaders.AUTHORIZATION, bearer(client))).andExpect(status().isOk());

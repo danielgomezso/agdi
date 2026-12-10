@@ -1,5 +1,6 @@
 package com.agdi;
 
+import java.net.URI;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -54,6 +55,58 @@ class BranchService {
     @Transactional
     BranchDtos.BranchView changeAvailability(Long branchId, BranchDtos.Availability input) {
         Branch branch = lockBranch(branchId);
+        return changeAvailability(branch, input);
+    }
+
+    @Transactional
+    BranchDtos.BranchView saveBranch(Long id, BranchDtos.Details input) {
+        String zone = input.timeZone().strip();
+        if (!ZoneId.getAvailableZoneIds().contains(zone)) {
+            throw ApiErrors.badRequest("Unknown time zone");
+        }
+        Branch branch = id == null ? new Branch() : lockBranch(id);
+        branch.name = input.name().strip();
+        branch.address = input.address().strip();
+        branch.phone = input.phone().strip();
+        branch.timeZone = zone;
+        branch.mapsUrl = mapsUrl(input.mapsUrl());
+        branch.exceptionallyClosed = input.exceptionallyClosed();
+        if (id == null) {
+            branch.slotCapacity = input.availability().slotCapacity();
+            branches.saveAndFlush(branch);
+        }
+        return changeAvailability(branch, input.availability());
+    }
+
+    @Transactional
+    void deleteBranch(Long id) {
+        Branch branch = lockBranch(id);
+        schedules.deleteByBranchId(id);
+        schedules.flush();
+        branches.delete(branch);
+        branches.flush();
+    }
+
+    private String mapsUrl(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            URI url = URI.create(value.strip());
+            String host = url.getHost();
+            String path = url.getPath();
+            if ("https".equalsIgnoreCase(url.getScheme()) && host != null && url.getUserInfo() == null
+                    && (host.equalsIgnoreCase("maps.app.goo.gl")
+                    || (List.of("www.google.com", "google.com").contains(host.toLowerCase(java.util.Locale.ROOT))
+                    && ("/maps".equals(path) || path.startsWith("/maps/"))))) {
+                return url.toString();
+            }
+        } catch (IllegalArgumentException ignored) {
+            throw ApiErrors.badRequest("Invalid Google Maps link");
+        }
+        throw ApiErrors.badRequest("Invalid Google Maps link");
+    }
+
+    private BranchDtos.BranchView changeAvailability(Branch branch, BranchDtos.Availability input) {
+        Long branchId = branch.id;
         List<BranchDtos.Schedule> updated = input.schedules().stream()
                 .sorted(Comparator.comparing(BranchDtos.Schedule::isoDayOfWeek).thenComparing(BranchDtos.Schedule::opensAt))
                 .toList();
@@ -181,7 +234,8 @@ class BranchService {
         boolean open = !branch.exceptionallyClosed && timetable.stream().anyMatch(schedule ->
                 isScheduledFor(schedule, now.toLocalDate()) && !time.isBefore(schedule.opensAt()) && time.isBefore(schedule.closesAt()));
         return new BranchDtos.BranchView(branch.id, branch.name, branch.address, branch.phone, branch.timeZone,
-                open ? BranchStatus.OPEN : BranchStatus.CLOSED, branch.exceptionallyClosed, branch.slotCapacity, timetable);
+                open ? BranchStatus.OPEN : BranchStatus.CLOSED, branch.exceptionallyClosed, branch.slotCapacity,
+                timetable, branch.mapsUrl);
     }
 
     private ZonedDateTime currentTime(Branch branch) {

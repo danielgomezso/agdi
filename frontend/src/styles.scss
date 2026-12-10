@@ -275,7 +275,7 @@ textarea {
 .agdi-page input,
 .agdi-page select,
 .agdi-page textarea {
-  color-scheme: dark;
+  color-scheme: var(--agdi-control-scheme, dark);
 }
 .age {
   min-height: 1em;

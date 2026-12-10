@@ -14,6 +14,8 @@ class Branch extends GeneratedEntity {
 
     String timeZone;
 
+    String mapsUrl;
+
     boolean exceptionallyClosed;
 
     int slotCapacity;

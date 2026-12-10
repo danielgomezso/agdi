@@ -1,6 +1,6 @@
 <section class="brand-content dashboard">
   <div class="page-heading">
-    <h1>Administración</h1>
+    <h1>Panel administrativo</h1>
     @if (profile(); as admin) {
       <p>{{ admin.firstName }} {{ admin.lastName }} · Vida Fitness</p>
     }
@@ -21,272 +21,606 @@
   }
 
   @if (profile()) {
-    <div class="dashboard-grid">
-      <section class="card" aria-labelledby="payments-title">
-        <h2 id="payments-title">Clientes y pagos</h2>
-        <label
-          >Cliente
-          <select
-            #client
-            [value]="selectedClient()"
-            [disabled]="billingOperation.busy() || operation.busy()"
-            (change)="selectClient(client.value)"
-          >
-            <option value="0">Selecciona un cliente</option>
-            @for (item of clients(); track item.id) {
-              <option [value]="item.id">{{ item.firstName }} {{ item.lastName }}</option>
-            }
-          </select>
-        </label>
-        @if (billingOperation.busy()) {
-          <p role="status">Cargando membresía…</p>
-        }
-        @if (billingOperation.error()) {
-          <p class="feedback error" role="alert">{{ billingOperation.error() }}</p>
-          <button class="action secondary" (click)="loadDetails()">Reintentar</button>
-        }
-        @if (details(); as item) {
-          <p>
-            <strong>{{ membershipLabels[item.billing.status] }}</strong> ·
-            {{ item.billing.restricted ? 'Reservas restringidas' : 'Reservas habilitadas' }}
-          </p>
-          <ul class="record-list">
-            @for (payment of item.billing.payments; track payment.id) {
-              <li>
-                {{ payment.paidOn ?? payment.dueOn }} ·
-                {{ formatAmount(payment.amountDue, payment.currencyCode) }} ·
-                {{ paymentLabels[payment.status] }}
-              </li>
-            } @empty {
-              <li>Sin pagos registrados.</li>
-            }
-          </ul>
-          <form (submit)="recordPayment($event)">
-            <fieldset
-              [disabled]="
-                operation.busy() ||
-                coveredThisMonth(item.billing) ||
-                item.billing.status === 'INACTIVE'
-              "
-            >
-              <label
-                >Método de pago
-                <select name="method" required>
-                  @for (method of paymentMethods; track method.value) {
-                    <option [value]="method.value">{{ method.label }}</option>
-                  }
-                </select>
-              </label>
-              <button class="action" type="submit">Registrar pago</button>
-            </fieldset>
-          </form>
-          <form (submit)="setOverride($event)">
-            <fieldset [disabled]="operation.busy()">
-              <label
-                >Acceso a reservas
-                <select name="mode" [value]="item.billing.override">
-                  @for (mode of overdueModes; track mode.value) {
-                    <option [value]="mode.value">{{ mode.label }}</option>
-                  }
-                </select>
-              </label>
-              <button class="action secondary" type="submit">Guardar acceso a reservas</button>
-            </fieldset>
-          </form>
-          <p>
-            Nutrición {{ item.nutrition.enabled ? 'habilitada' : 'deshabilitada' }}
-            @if (item.nutrition.globalEnabled) {
-              · Activa para todo el gimnasio
-            }
-          </p>
-          <button
-            class="action secondary"
-            [disabled]="operation.busy()"
-            (click)="setNutrition(!item.nutrition.clientEnabled)"
-          >
-            {{
-              item.nutrition.clientEnabled
-                ? 'Quitar habilitación individual'
-                : 'Habilitar nutrición individual'
-            }}
-          </button>
-        }
-      </section>
-
-      <section class="card" aria-labelledby="review-title">
-        <h2 id="review-title">Solicitudes de cambio</h2>
-        <p role="status">
-          {{ pendingRequests() }}
-          {{ pendingRequests() === 1 ? 'solicitud pendiente' : 'solicitudes pendientes' }}
-        </p>
-        <ul class="record-list">
-          @for (request of requests(); track request.id) {
-            <li>
-              <strong>{{ requestTitle(request) }} · {{ requestLabels[request.status] }}</strong>
-              <p>{{ clientName(request.clientId) }} · {{ targetName(request) }}</p>
-              <p>{{ request.details }}</p>
-              @if (request.status === 'PENDING') {
-                <div class="actions">
-                  <button
-                    class="action small"
-                    [disabled]="operation.busy()"
-                    (click)="review(request.id, true)"
-                  >
-                    Aprobar
-                  </button>
-                  <button
-                    class="action secondary small"
-                    [disabled]="operation.busy()"
-                    (click)="review(request.id, false)"
-                  >
-                    Rechazar
-                  </button>
-                </div>
-              }
-            </li>
-          } @empty {
-            <li>Sin solicitudes de cambio.</li>
-          }
-        </ul>
-      </section>
-
-      <section class="card" aria-labelledby="create-client-title">
-        <h2 id="create-client-title">Registrar cliente</h2>
-        <form (submit)="createClient($event)" (reset)="registrationFields.resetAge()">
-          <fieldset [disabled]="operation.busy()">
-            <app-registration-fields
-              #registrationFields
-              [branches]="branches()"
-              [packages]="packages()"
-            />
-            <button class="action" type="submit">Registrar cliente</button>
-          </fieldset>
-        </form>
-      </section>
-
-      <section class="card" aria-labelledby="create-staff-title">
-        <h2 id="create-staff-title">Registrar personal</h2>
-        <form (submit)="createStaff($event)">
-          <fieldset [disabled]="operation.busy()">
-            <div class="form-grid">
-              <label>Nombre <input name="firstName" required maxlength="80" /></label>
-              <label>Apellidos <input name="lastName" required maxlength="100" /></label>
-              <label
-                >Correo electrónico <input name="email" type="email" required maxlength="254"
-              /></label>
-              <label
-                >Contraseña
-                <input
-                  name="password"
-                  type="password"
-                  autocomplete="new-password"
-                  required
-                  minlength="12"
-                  maxlength="72"
-                />
-                <small>Al menos 12 caracteres y hasta 72 bytes.</small>
-              </label>
-              <label
-                >Rol
-                <select name="role" required>
-                  <option value="TRAINER">Entrenador</option>
-                  <option value="NUTRITIONIST">Nutricionista</option>
-                </select>
-              </label>
-              <label
-                >Sede
-                <select name="branchId" required>
-                  <option value="">Selecciona una sede</option>
-                  @for (branch of branches(); track branch.id) {
-                    <option [value]="branch.id">{{ branch.name }}</option>
-                  }
-                </select>
-              </label>
-            </div>
-            <button class="action" type="submit">Registrar personal</button>
-          </fieldset>
-        </form>
-      </section>
-
-      <section class="card" aria-labelledby="staff-audit-title">
-        <h2 id="staff-audit-title">Asistencia del personal</h2>
-        <form (submit)="loadAttendance($event)">
-          <fieldset [disabled]="attendanceOperation.busy()">
-            <div class="form-grid">
-              <label
-                >Mes <input name="month" type="month" required [value]="attendanceMonth"
-              /></label>
-              <label
-                >Sede
-                <select name="branchId">
-                  <option value="">Todas las sedes</option>
-                  @for (branch of branches(); track branch.id) {
-                    <option [value]="branch.id">{{ branch.name }}</option>
-                  }
-                </select>
-              </label>
-            </div>
-            <button class="action secondary" type="submit">Consultar turnos</button>
-          </fieldset>
-        </form>
-        @if (attendanceOperation.busy()) {
-          <p role="status">Consultando turnos…</p>
-        }
-        @if (attendanceOperation.error()) {
-          <p class="feedback error" role="alert">{{ attendanceOperation.error() }}</p>
-        }
-        @if (attendance(); as report) {
-          <ul class="record-list">
-            @for (shift of report.shifts; track shift.id) {
-              @let staff = staffName(shift.staffId);
-              @let branch = branchFor(shift.branchId);
-              <li>
-                <strong>{{ staff }} · {{ branch?.name ?? 'Sede ' + shift.branchId }}</strong>
-                <p>Entrada · {{ branchTimestamp(shift.checkedInAt, branch?.timeZone) }}</p>
-                @if (shift.checkedOutAt; as checkout) {
-                  <p>Salida · {{ branchTimestamp(checkout, branch?.timeZone) }}</p>
-                } @else {
-                  <p>Turno abierto</p>
+    <nav class="module-nav" aria-label="Módulos de administración">
+      @for (module of modules; track module.id) {
+        <button
+          type="button"
+          class="action secondary"
+          [attr.aria-pressed]="activeModule() === module.id"
+          [disabled]="operation.busy() || billingOperation.busy()"
+          (click)="openModule(module.id)"
+        >
+          {{ module.label }}
+        </button>
+      }
+    </nav>
+    <div class="dashboard-grid admin-grid">
+      @switch (activeModule()) {
+        @case ('billing') {
+          <section class="card" aria-labelledby="payments-title">
+            <h2 id="payments-title">Control de pagos</h2>
+            <p>El plazo mensual incluye del día 1 al 5 de cada mes, hora de Costa Rica.</p>
+            <label class="check">
+              <input
+                type="checkbox"
+                #overdue
+                [checked]="overdueOnly()"
+                [disabled]="operation.busy() || billingOperation.busy()"
+                (change)="setOverdueFilter(overdue.checked)"
+              />
+              Solo clientes morosos
+            </label>
+            <label
+              >Cliente
+              <select
+                #client
+                [value]="selectedClient()"
+                [disabled]="billingOperation.busy() || operation.busy()"
+                (change)="selectClient(client.value)"
+              >
+                <option value="0">Selecciona un cliente</option>
+                @for (item of visibleClients(); track item.id) {
+                  <option [value]="item.id">{{ item.firstName }} {{ item.lastName }}</option>
                 }
-              </li>
-            } @empty {
-              <li>Sin turnos para el mes y la sede seleccionados.</li>
+              </select>
+            </label>
+            @if (billingOperation.busy()) {
+              <p role="status">Cargando membresía…</p>
             }
-          </ul>
-        }
-      </section>
+            @if (billingOperation.error()) {
+              <p class="feedback error" role="alert">{{ billingOperation.error() }}</p>
+              <button class="action secondary" (click)="loadDetails()">Reintentar</button>
+            }
+            @if (details(); as item) {
+              <p>{{ clientBranch() }} · {{ packageName(item.billing.packageId) }}</p>
+              <p>Fin del plazo mensual: {{ item.billing.gracePeriodEndsOn }}</p>
+              <p>
+                <strong>{{ membershipLabels[item.billing.status] }}</strong> ·
+                {{ item.billing.restricted ? 'Cuenta restringida' : 'Cuenta habilitada' }}
+              </p>
+              <ul class="record-list">
+                @for (payment of item.billing.payments; track payment.id) {
+                  <li>
+                    {{ payment.paidOn ?? payment.dueOn }} ·
+                    {{ formatAmount(payment.amountDue, payment.currencyCode) }} ·
+                    {{ paymentLabels[payment.status] }}
+                    @if (payment.method; as method) {
+                      · {{ methodName(method) }}
+                    }
+                  </li>
+                } @empty {
+                  <li>Sin pagos registrados.</li>
+                }
+              </ul>
+              <form (submit)="recordPayment($event)">
+                <fieldset
+                  [disabled]="
+                    operation.busy() ||
+                    coveredThisMonth(item.billing) ||
+                    item.billing.status === 'INACTIVE'
+                  "
+                >
+                  <label
+                    >Método de pago
+                    <select name="method" required>
+                      @for (method of paymentMethods; track method.value) {
+                        <option [value]="method.value">{{ method.label }}</option>
+                      }
+                    </select>
+                  </label>
+                  <button class="action" type="submit">Registrar pago</button>
+                </fieldset>
+              </form>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="action warning"
+                  [disabled]="
+                    operation.busy() ||
+                    item.billing.override === 'ENFORCED' ||
+                    item.billing.status === 'INACTIVE'
+                  "
+                  (click)="setOverride('ENFORCED')"
+                >
+                  Bloquear cuenta
+                </button>
+                <button
+                  type="button"
+                  class="action secondary"
+                  [disabled]="
+                    operation.busy() ||
+                    item.billing.override === 'WAIVED' ||
+                    item.billing.status === 'INACTIVE'
+                  "
+                  (click)="setOverride('WAIVED')"
+                >
+                  Desbloquear cuenta
+                </button>
+                <button
+                  type="button"
+                  class="action secondary"
+                  [disabled]="operation.busy() || item.billing.override === 'AUTOMATIC'"
+                  (click)="setOverride('AUTOMATIC')"
+                >
+                  Volver a la regla mensual
+                </button>
+              </div>
+            }
+          </section>
 
-      <section class="card" aria-labelledby="branches-title">
-        <h2 id="branches-title">Sedes</h2>
-        <ul class="record-list">
-          @for (branch of branches(); track branch.id) {
-            <li>
-              <strong>{{ branch.name }}</strong>
+          <section class="card" aria-labelledby="create-client-title">
+            <h2 id="create-client-title">Registrar cliente</h2>
+            <form (submit)="createClient($event)" (reset)="registrationFields.resetAge()">
+              <fieldset [disabled]="operation.busy()">
+                <app-registration-fields
+                  #registrationFields
+                  [branches]="branches()"
+                  [packages]="packages()"
+                />
+                <button class="action" type="submit">Registrar cliente</button>
+              </fieldset>
+            </form>
+          </section>
+        }
+        @case ('requests') {
+          <section class="card" aria-labelledby="review-title">
+            <h2 id="review-title">Solicitudes de cambio</h2>
+            <p role="status">
+              {{ pendingRequests() }}
+              {{ pendingRequests() === 1 ? 'solicitud pendiente' : 'solicitudes pendientes' }}
+            </p>
+            <ul class="record-list">
+              @for (request of requests(); track request.id) {
+                <li>
+                  <strong>{{ requestTitle(request) }} · {{ requestLabels[request.status] }}</strong>
+                  <p>{{ clientName(request.clientId) }} · {{ targetName(request) }}</p>
+                  <p>{{ request.details }}</p>
+                  @if (request.status === 'PENDING') {
+                    <div class="actions">
+                      <button
+                        class="action small"
+                        [disabled]="operation.busy()"
+                        (click)="review(request.id, true)"
+                      >
+                        Aprobar
+                      </button>
+                      <button
+                        class="action secondary small"
+                        [disabled]="operation.busy()"
+                        (click)="review(request.id, false)"
+                      >
+                        Rechazar
+                      </button>
+                    </div>
+                  }
+                </li>
+              } @empty {
+                <li>Sin solicitudes de cambio.</li>
+              }
+            </ul>
+          </section>
+          <section class="card" aria-labelledby="nutrition-admin-title">
+            <h2 id="nutrition-admin-title">Disponibilidad de nutrición</h2>
+            <label class="check">
+              <input
+                #global
+                type="checkbox"
+                role="switch"
+                [checked]="globalNutrition()"
+                [disabled]="operation.busy() || billingOperation.busy()"
+                (change)="toggleGlobalNutrition(global.checked)"
+              />
+              Activar para todo el gimnasio
+            </label>
+            <p>
+              Los clientes siguen la configuración global hasta que se define una excepción
+              individual.
+            </p>
+            <label
+              >Cliente
+              <select
+                #nutritionClient
+                [value]="selectedClient()"
+                [disabled]="operation.busy() || billingOperation.busy()"
+                (change)="selectClient(nutritionClient.value)"
+              >
+                <option value="0">Selecciona un cliente</option>
+                @for (item of clients(); track item.id) {
+                  <option [value]="item.id">{{ item.firstName }} {{ item.lastName }}</option>
+                }
+              </select>
+            </label>
+            @if (billingOperation.busy()) {
+              <p role="status">Consultando acceso…</p>
+            }
+            @if (billingOperation.error()) {
+              <p role="alert">{{ billingOperation.error() }}</p>
+            }
+            @if (details(); as item) {
+              <label class="check">
+                <input
+                  #individual
+                  type="checkbox"
+                  role="switch"
+                  [checked]="item.nutrition.enabled"
+                  [disabled]="operation.busy()"
+                  (change)="setNutrition(individual.checked)"
+                />
+                Activar nutrición para este cliente
+              </label>
               <p>
                 {{
-                  branch.exceptionallyClosed
-                    ? 'Cierre excepcional'
-                    : branch.status === 'OPEN'
-                      ? 'Abierto'
-                      : 'Cerrado por horario'
+                  item.nutrition.clientOverride === null
+                    ? 'Usa la configuración global'
+                    : 'Excepción individual activa'
                 }}
               </p>
-              <button
-                class="action secondary small"
-                [disabled]="operation.busy()"
-                (click)="setClosure(branch)"
-              >
-                {{
-                  branch.exceptionallyClosed ? 'Restablecer horario' : 'Aplicar cierre excepcional'
-                }}
-              </button>
-            </li>
-          }
-        </ul>
-      </section>
+              @if (item.nutrition.clientOverride !== null) {
+                <button
+                  type="button"
+                  class="action secondary"
+                  [disabled]="operation.busy()"
+                  (click)="setNutrition(null)"
+                >
+                  Usar configuración global
+                </button>
+              }
+            }
+          </section>
+        }
+        @case ('reports') {
+          <section class="card wide" aria-labelledby="reports-title">
+            <h2 id="reports-title">Reporte mensual</h2>
+            <form (submit)="loadReport($event)">
+              <fieldset [disabled]="reportOperation.busy()">
+                <label
+                  >Mes
+                  <input type="month" name="month" required [value]="month()" [max]="currentMonth"
+                /></label>
+                <button type="submit" class="action">Consultar</button>
+              </fieldset>
+            </form>
+            @if (reportOperation.busy()) {
+              <p role="status">Calculando métricas…</p>
+            }
+            @if (reportOperation.error()) {
+              <p role="alert">{{ reportOperation.error() }}</p>
+            }
+            @if (report()) {
+              <div class="metrics">
+                <section>
+                  <h3>Ingresos cobrados</h3>
+                  @for (row of incomeRows(); track row[0]) {
+                    <strong>{{ formatAmount(row[1], row[0]) }}</strong>
+                  } @empty {
+                    <p>Sin pagos registrados en el mes.</p>
+                  }
+                </section>
+                <section>
+                  <h3>Tasa de morosidad</h3>
+                  <strong>{{ overdueRate() }}</strong>
+                </section>
+                <section>
+                  <h3>Clientes activos por sede</h3>
+                  @for (item of activeByBranch(); track item.branch.id) {
+                    <p>
+                      {{ item.branch.name }} <strong>{{ item.active }}</strong>
+                    </p>
+                  }
+                </section>
+              </div>
+              <h3>Ocupación por horario</h3>
+              <p>
+                Reservas y asistencias del mes sobre los cupos estimados con el horario vigente.
+              </p>
+              <label
+                >Sede
+                <select
+                  #reportLocation
+                  [value]="reportBranch()"
+                  (change)="reportBranch.set(+reportLocation.value)"
+                >
+                  <option value="0">Todas las sedes</option>
+                  @for (branch of branches(); track branch.id) {
+                    <option [value]="branch.id">{{ branch.name }}</option>
+                  }
+                </select>
+              </label>
+              <div class="report-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Hora local</th>
+                      <th scope="col">Reservas</th>
+                      <th scope="col">Cupos</th>
+                      <th scope="col">Ocupación</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of occupancy(); track row[0]) {
+                      <tr>
+                        <th scope="row">{{ row[0] }}</th>
+                        <td>{{ row[1].booked }}</td>
+                        <td>{{ row[1].capacity }}</td>
+                        <td>{{ percentage(row[1].booked, row[1].capacity) }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="4">Sin horarios para la selección.</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+        @case ('landing') {
+          <section class="card" aria-labelledby="content-title">
+            <h2 id="content-title">Contenido de Vida Fitness</h2>
+            <form (submit)="saveLanding($event)">
+              <fieldset [disabled]="operation.busy()">
+                @for (field of landingFields; track field.key) {
+                  <label
+                    >{{ field.label }}
+                    @if (field.type) {
+                      <input
+                        [type]="field.type"
+                        [name]="field.key"
+                        required
+                        maxlength="2000"
+                        [value]="landingEntries()[field.key] ?? ''"
+                      />
+                    } @else {
+                      <textarea
+                        [name]="field.key"
+                        rows="2"
+                        required
+                        maxlength="2000"
+                        [value]="landingEntries()[field.key] ?? ''"
+                      ></textarea>
+                    }
+                  </label>
+                }
+                <button type="submit" class="action">Publicar contenido</button>
+              </fieldset>
+            </form>
+          </section>
+          <section class="card" aria-labelledby="team-title">
+            <h2 id="team-title">Fichas del equipo</h2>
+            <form (submit)="saveTeam($event)">
+              <fieldset [disabled]="operation.busy()">
+                @for (row of team(); track $index; let index = $index) {
+                  <div class="edit-row">
+                    <label
+                      >Nombre
+                      <input
+                        #name
+                        required
+                        maxlength="120"
+                        [value]="row[0]"
+                        (input)="editTeam(index, 0, name.value)"
+                    /></label>
+                    <label
+                      >Puesto
+                      <input
+                        #position
+                        required
+                        maxlength="120"
+                        [value]="row[1]"
+                        (input)="editTeam(index, 1, position.value)"
+                    /></label>
+                    <label
+                      >Descripción
+                      <input
+                        #bio
+                        required
+                        maxlength="500"
+                        [value]="row[2] ?? ''"
+                        (input)="editTeam(index, 2, bio.value)"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="action secondary small"
+                      (click)="removeTeam(index)"
+                    >
+                      Quitar ficha
+                    </button>
+                  </div>
+                }
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="action secondary"
+                    (click)="team.set([...team(), ['', '', '']])"
+                  >
+                    Agregar ficha
+                  </button>
+                  <button type="submit" class="action">Publicar fichas</button>
+                </div>
+              </fieldset>
+            </form>
+          </section>
+          <section class="card wide" aria-labelledby="packages-title">
+            <h2 id="packages-title">Paquetes de membresía</h2>
+            <div class="package-grid">
+              @for (plan of packages(); track plan.id) {
+                <form class="edit-row" (submit)="savePackage($event, plan.id)">
+                  <fieldset [disabled]="operation.busy()">
+                    <label
+                      >Nombre <input name="name" required maxlength="100" [value]="plan.name"
+                    /></label>
+                    <label
+                      >Descripción
+                      <textarea
+                        name="description"
+                        required
+                        maxlength="500"
+                        rows="3"
+                        [value]="plan.description"
+                      ></textarea>
+                    </label>
+                    <label
+                      >Duración en días
+                      <input
+                        type="number"
+                        name="durationDays"
+                        min="1"
+                        max="36500"
+                        required
+                        [value]="plan.durationDays"
+                    /></label>
+                    <label
+                      >Precio en {{ plan.currencyCode }}
+                      <input
+                        type="number"
+                        name="price"
+                        min="0"
+                        max="9999999999.99"
+                        step="0.01"
+                        required
+                        [value]="plan.price"
+                      />
+                    </label>
+                    <button type="submit" class="action secondary">Guardar paquete</button>
+                  </fieldset>
+                </form>
+              }
+            </div>
+          </section>
+          <ng-container [ngTemplateOutlet]="branchManagement" />
+        }
+        @case ('staff') {
+          <section class="card" aria-labelledby="create-staff-title">
+            <h2 id="create-staff-title">Registrar personal</h2>
+            <form (submit)="createStaff($event)">
+              <fieldset [disabled]="operation.busy()">
+                <div class="form-grid">
+                  <label>Nombre <input name="firstName" required maxlength="80" /></label>
+                  <label>Apellidos <input name="lastName" required maxlength="100" /></label>
+                  <label
+                    >Correo electrónico <input name="email" type="email" required maxlength="254"
+                  /></label>
+                  <label
+                    >Contraseña
+                    <input
+                      name="password"
+                      type="password"
+                      autocomplete="new-password"
+                      required
+                      minlength="12"
+                      maxlength="72"
+                    />
+                    <small>Al menos 12 caracteres y hasta 72 bytes.</small>
+                  </label>
+                  <label
+                    >Rol
+                    <select name="role" required>
+                      <option value="TRAINER">Entrenador</option>
+                      <option value="NUTRITIONIST">Nutricionista</option>
+                    </select>
+                  </label>
+                  <label
+                    >Sede
+                    <select name="branchId" required>
+                      <option value="">Selecciona una sede</option>
+                      @for (branch of branches(); track branch.id) {
+                        <option [value]="branch.id">{{ branch.name }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                <button class="action" type="submit">Registrar personal</button>
+              </fieldset>
+            </form>
+          </section>
+          <section class="card" aria-labelledby="staff-title">
+            <h2 id="staff-title">Cuentas del personal</h2>
+            @for (person of staff(); track person.id) {
+              <form class="edit-row" (submit)="saveStaff($event, person.id)">
+                <fieldset [disabled]="operation.busy()">
+                  <h3>{{ person.firstName }} {{ person.lastName }}</h3>
+                  <p>
+                    {{ person.role === 'TRAINER' ? 'Entrenamiento' : 'Nutrición' }} ·
+                    {{ person.email }}
+                  </p>
+                  <label
+                    >Sede
+                    <select name="branchId" required>
+                      <option value="">Selecciona una sede</option>
+                      @for (branch of branches(); track branch.id) {
+                        <option [value]="branch.id" [selected]="person.branchId === branch.id">
+                          {{ branch.name }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                  <label class="check"
+                    ><input name="enabled" type="checkbox" [checked]="person.enabled" /> Cuenta
+                    activa</label
+                  >
+                  <button type="submit" class="action secondary">
+                    Guardar asignación y acceso
+                  </button>
+                </fieldset>
+              </form>
+            } @empty {
+              <p>Sin cuentas del personal.</p>
+            }
+          </section>
+          <section class="card" aria-labelledby="staff-audit-title">
+            <h2 id="staff-audit-title">Asistencia del personal</h2>
+            <form (submit)="loadAttendance($event)">
+              <fieldset [disabled]="attendanceOperation.busy()">
+                <div class="form-grid">
+                  <label
+                    >Mes <input name="month" type="month" required [value]="attendanceMonth"
+                  /></label>
+                  <label
+                    >Sede
+                    <select name="branchId">
+                      <option value="">Todas las sedes</option>
+                      @for (branch of branches(); track branch.id) {
+                        <option [value]="branch.id">{{ branch.name }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                <button class="action secondary" type="submit">Consultar turnos</button>
+              </fieldset>
+            </form>
+            @if (attendanceOperation.busy()) {
+              <p role="status">Consultando turnos…</p>
+            }
+            @if (attendanceOperation.error()) {
+              <p class="feedback error" role="alert">{{ attendanceOperation.error() }}</p>
+            }
+            @if (attendance(); as report) {
+              <ul class="record-list">
+                @for (shift of report.shifts; track shift.id) {
+                  @let staff = staffName(shift.staffId);
+                  @let branch = branchFor(shift.branchId);
+                  <li>
+                    <strong>{{ staff }} · {{ branch?.name ?? 'Sede ' + shift.branchId }}</strong>
+                    <p>Entrada · {{ branchTimestamp(shift.checkedInAt, branch?.timeZone) }}</p>
+                    @if (shift.checkedOutAt; as checkout) {
+                      <p>Salida · {{ branchTimestamp(checkout, branch?.timeZone) }}</p>
+                    } @else {
+                      <p>Turno abierto</p>
+                    }
+                  </li>
+                } @empty {
+                  <li>Sin turnos para el mes y la sede seleccionados.</li>
+                }
+              </ul>
+            }
+          </section>
+          <ng-container [ngTemplateOutlet]="branchManagement" />
+        }
+      }
     </div>
   }
-
   <details class="service-check">
     <summary>Estado del servicio</summary>
     <button class="action secondary small" [disabled]="serviceCheck.busy()" (click)="checkStatus()">
@@ -300,3 +634,168 @@
     }
   </details>
 </section>
+
+<ng-template #branchManagement>
+  <section class="card wide" aria-labelledby="branches-title">
+    <h2 id="branches-title">Sedes, horarios y cierres</h2>
+    <ul class="record-list">
+      @for (branch of branches(); track branch.id) {
+        <li>
+          <strong>{{ branch.name }}</strong>
+          <p>
+            {{ branch.address }} ·
+            {{ branch.exceptionallyClosed ? 'Cierre excepcional' : 'Horario habitual' }}
+          </p>
+          <div class="actions">
+            <button
+              type="button"
+              class="action secondary small"
+              [disabled]="operation.busy()"
+              (click)="editBranch(branch)"
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              class="action secondary small"
+              [disabled]="operation.busy()"
+              (click)="setClosure(branch)"
+            >
+              {{
+                branch.exceptionallyClosed
+                  ? 'Quitar cierre excepcional'
+                  : 'Aplicar cierre excepcional'
+              }}
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li>Sin sedes registradas.</li>
+      }
+    </ul>
+    <button
+      type="button"
+      class="action secondary"
+      [disabled]="operation.busy() || branchEditor() === 'new'"
+      (click)="editBranch('new')"
+    >
+      Agregar sede
+    </button>
+    @if (branchEditor(); as editor) {
+      @let branch = editor === 'new' ? undefined : editor;
+      @for (key of [branch?.id ?? 0]; track key) {
+        <form #branchForm class="edit-row" (submit)="saveBranch($event, branch?.id)">
+          <fieldset [disabled]="operation.busy()">
+            <h3>{{ branch?.name ?? 'Nueva sede' }}</h3>
+            <div class="form-grid">
+              <label
+                >Nombre <input name="name" required maxlength="100" [value]="branch?.name ?? ''"
+              /></label>
+              <label
+                >Dirección
+                <input name="address" required maxlength="240" [value]="branch?.address ?? ''"
+              /></label>
+              <label
+                >Teléfono
+                <input
+                  name="phone"
+                  type="tel"
+                  required
+                  maxlength="30"
+                  [value]="branch?.phone ?? ''"
+              /></label>
+              <label
+                >Zona horaria
+                <input
+                  name="timeZone"
+                  required
+                  maxlength="64"
+                  [value]="branch?.timeZone ?? 'America/Costa_Rica'"
+              /></label>
+              <label
+                >Enlace de Google Maps
+                <input
+                  name="mapsUrl"
+                  type="url"
+                  maxlength="500"
+                  pattern="https://(maps[.]app[.]goo[.]gl/.*|(www[.])?google[.]com/maps.*)"
+                  [value]="branch?.mapsUrl ?? ''"
+              /></label>
+              <label
+                >Cupo por hora
+                <input
+                  name="slotCapacity"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  required
+                  [value]="branch?.slotCapacity ?? 12"
+              /></label>
+            </div>
+            <label class="check"
+              ><input
+                name="exceptionallyClosed"
+                type="checkbox"
+                [checked]="branch?.exceptionallyClosed ?? false"
+              />
+              Cierre excepcional</label
+            >
+            <h4>Turnos semanales</h4>
+            @for (shift of schedules(); track $index; let index = $index) {
+              <div class="schedule-row">
+                <label
+                  >Día
+                  <select name="day">
+                    @for (day of weekdays; track day; let dayIndex = $index) {
+                      <option
+                        [value]="dayIndex + 1"
+                        [selected]="shift.isoDayOfWeek === dayIndex + 1"
+                      >
+                        {{ day }}
+                      </option>
+                    }
+                  </select>
+                </label>
+                <label
+                  >Apertura
+                  <input name="opensAt" type="time" step="1" required [value]="shift.opensAt"
+                /></label>
+                <label
+                  >Cierre
+                  <input name="closesAt" type="time" step="1" required [value]="shift.closesAt"
+                /></label>
+                <button
+                  type="button"
+                  class="action secondary small"
+                  [disabled]="schedules().length === 1"
+                  (click)="removeSchedule(index, branchForm)"
+                >
+                  Quitar turno
+                </button>
+              </div>
+            }
+            <button
+              type="button"
+              class="action secondary small"
+              [disabled]="schedules().length >= 56"
+              (click)="addSchedule()"
+            >
+              Agregar turno
+            </button>
+            <div class="actions">
+              <button type="submit" class="action">Guardar sede</button>
+              <button type="button" class="action secondary" (click)="editBranch(null)">
+                Cancelar
+              </button>
+              @if (branch) {
+                <button type="button" class="action warning" (click)="removeBranch(branch)">
+                  Eliminar sede
+                </button>
+              }
+            </div>
+          </fieldset>
+        </form>
+      }
+    }
+  </section>
+</ng-template>

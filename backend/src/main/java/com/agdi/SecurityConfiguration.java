@@ -12,6 +12,8 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -38,6 +40,17 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableScheduling
 class SecurityConfiguration {
     static final String JWT_ISSUER = "agdi-backend";
+
+    @Bean
+    @Order(1)
+    @Profile("h2-console")
+    SecurityFilterChain consoleSecurity(HttpSecurity http) {
+        return http.securityMatcher("/h2-console", "/h2-console/**")
+                .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
+                .csrf(csrf -> csrf.disable())
+                .headers(headers -> headers.frameOptions(frames -> frames.sameOrigin()))
+                .build();
+    }
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AccountRepository accounts, JwtDecoder decoder) {

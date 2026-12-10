@@ -1,38 +1,154 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { branchTimestamp, today } from './core/dates';
+import { NgTemplateOutlet } from '@angular/common';
+import { addDays, branchTimestamp, isoWeekday, today } from './core/dates';
 import { credentials, formData, person, registration } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
 import {
   coveredThisMonth,
   formatAmount,
   membershipLabels,
-  overdueModes,
   paymentLabels,
   paymentMethods,
   requestLabels,
   requestTitle,
+  weekdays,
 } from './core/labels';
 import {
   Billing,
   Branch,
+  BranchInput,
   ChangeRequest,
   MembershipPackage,
+  MembershipSummary,
+  MonthlyReport,
   NutritionAccess,
   OverdueOverride,
   PaymentMethod,
   Profile,
+  Schedule,
+  StaffAccount,
   StaffRole,
   StaffAttendanceReport,
 } from './core/models';
 import { RegistrationFields } from './registration-fields';
 
+const modules = [
+  { id: 'billing', label: 'Pagos y morosidad' },
+  { id: 'requests', label: 'Solicitudes y nutrición' },
+  { id: 'reports', label: 'Reportes y estadísticas' },
+  { id: 'landing', label: 'Editor de la landing' },
+  { id: 'staff', label: 'Personal y sedes' },
+] as const;
+
+const landingFields = [
+  { key: 'hero_title', label: 'Eslogan' },
+  { key: 'hero_description', label: 'Bienvenida' },
+  { key: 'about_title', label: 'Título de la historia' },
+  { key: 'about_description', label: 'Historia' },
+  { key: 'mission', label: 'Misión' },
+  { key: 'vision', label: 'Visión' },
+  { key: 'values', label: 'Valores' },
+  { key: 'contact_email', label: 'Correo de contacto', type: 'email' },
+  { key: 'instagram_url', label: 'Enlace de Instagram', type: 'url' },
+  { key: 'facebook_url', label: 'Enlace de Facebook', type: 'url' },
+] as const satisfies readonly { key: string; label: string; type?: string }[];
+
+function field(data: FormData, name: string): string {
+  return String(data.get(name) ?? '').trim();
+}
+
+function timeMinutes(value: string): number {
+  const [hours, minutes] = value.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
 @Component({
-  imports: [RegistrationFields],
+  imports: [NgTemplateOutlet, RegistrationFields],
   host: { class: 'brand-page agdi-page' },
   templateUrl: './administration.html',
+  styleUrl: './administration.scss',
 })
 export class Administration {
   private readonly api = inject(GymApi);
+  protected readonly modules = modules;
+  protected readonly activeModule = signal<(typeof modules)[number]['id']>('billing');
+  protected readonly memberships = signal<MembershipSummary[]>([]);
+  protected readonly overdueOnly = signal(false);
+  protected readonly visibleClients = computed(() => {
+    const overdue = new Set(
+      this.memberships()
+        .filter((item) => item.status === 'OVERDUE')
+        .map((item) => item.clientId),
+    );
+    return this.overdueOnly()
+      ? this.clients().filter((item) => overdue.has(item.id))
+      : this.clients();
+  });
+  protected readonly globalNutrition = signal(false);
+  protected readonly staff = signal<StaffAccount[]>([]);
+  protected readonly weekdays = weekdays;
+  protected readonly branchEditor = signal<Branch | 'new' | null>(null);
+  protected readonly schedules = signal<Schedule[]>([]);
+  protected readonly landingFields: readonly { key: string; label: string; type?: string }[] =
+    landingFields;
+  protected readonly landingEntries = signal<Record<string, string>>({});
+  protected readonly team = signal<string[][]>([]);
+  protected readonly reportOperation = new Operation();
+  protected readonly month = signal(today().slice(0, 7));
+  protected readonly currentMonth = this.month();
+  protected readonly report = signal<MonthlyReport | null>(null);
+  protected readonly reportBranch = signal(0);
+  protected readonly activeByBranch = computed(() =>
+    this.branches().map((branch) => ({
+      branch,
+      active:
+        this.report()?.memberships.filter(
+          (item) => item.branchId === branch.id && item.status === 'ACTIVE',
+        ).length ?? 0,
+    })),
+  );
+  protected readonly overdueRate = computed(() => {
+    const memberships =
+      this.report()?.memberships.filter((item) => item.status !== 'INACTIVE') ?? [];
+    return this.percentage(
+      memberships.filter((item) => item.status === 'OVERDUE').length,
+      memberships.length,
+    );
+  });
+  protected readonly incomeRows = computed(() => Object.entries(this.report()?.income ?? {}));
+  protected readonly occupancy = computed(() => {
+    const report = this.report();
+    if (!report) return [];
+    const branchId = this.reportBranch();
+    const month = this.month();
+    const hours = new Map<string, { booked: number; capacity: number }>();
+    for (const booking of report.occupied) {
+      if (branchId && booking.branchId !== branchId) continue;
+      const time = booking.startsAt.slice(0, 5);
+      const row = hours.get(time) ?? { booked: 0, capacity: 0 };
+      row.booked++;
+      hours.set(time, row);
+    }
+    for (const branch of this.branches()) {
+      if (branchId && branch.id !== branchId) continue;
+      for (let date = `${month}-01`; date.startsWith(month); date = addDays(date, 1)) {
+        for (const shift of branch.schedules.filter(
+          (item) => item.isoDayOfWeek === isoWeekday(date),
+        )) {
+          const end = timeMinutes(shift.closesAt);
+          for (let minute = timeMinutes(shift.opensAt); minute + 60 <= end; minute += 60) {
+            const time = [Math.floor(minute / 60), minute % 60]
+              .map((part) => String(part).padStart(2, '0'))
+              .join(':');
+            const row = hours.get(time) ?? { booked: 0, capacity: 0 };
+            row.capacity += branch.slotCapacity;
+            hours.set(time, row);
+          }
+        }
+      }
+    }
+    return [...hours.entries()].sort(([left], [right]) => left.localeCompare(right));
+  });
   protected readonly loadOperation = new Operation();
   protected readonly billingOperation = new Operation();
   protected readonly operation = new Operation();
@@ -54,7 +170,6 @@ export class Administration {
     null,
   );
   protected readonly paymentMethods = paymentMethods;
-  protected readonly overdueModes = overdueModes;
   protected readonly membershipLabels = membershipLabels;
   protected readonly paymentLabels = paymentLabels;
   protected readonly requestTitle = requestTitle;
@@ -81,18 +196,226 @@ export class Administration {
 
   protected load(): Promise<void> {
     return this.loadOperation.run(async () => {
-      const [profile, clients, branches, packages, requests] = await Promise.all([
+      const [
+        profile,
+        clients,
+        branches,
+        packages,
+        requests,
+        memberships,
+        nutrition,
+        staff,
+        entries,
+      ] = await Promise.all([
         this.api.profile(),
         this.api.clients(),
         this.api.branches(),
         this.api.packages(),
         this.api.changeRequests(true),
+        this.api.memberships(),
+        this.api.globalNutrition(),
+        this.api.staff(),
+        this.api.landingEntries(),
       ]);
       this.profile.set(profile);
       this.clients.set(clients);
       this.branches.set(branches);
       this.packages.set(packages);
       this.requests.set(requests);
+      this.memberships.set(memberships);
+      this.globalNutrition.set(nutrition.enabled);
+      this.staff.set(staff);
+      this.landingEntries.set(Object.fromEntries(entries.map(({ key, value }) => [key, value])));
+      this.team.set(
+        (this.landingEntries()['team'] ?? '')
+          .split(/[;\n]/)
+          .filter(Boolean)
+          .map((row) => {
+            const [name = '', position = '', description = ''] = row.split('|');
+            return [name, position, description];
+          }),
+      );
+    });
+  }
+
+  protected openModule(id: (typeof modules)[number]['id']): void {
+    this.activeModule.set(id);
+    if (id === 'reports') this.loadReport();
+  }
+
+  protected setOverdueFilter(value: boolean): void {
+    this.overdueOnly.set(value);
+    if (!this.visibleClients().some((item) => item.id === this.selectedClient()))
+      this.selectClient('0');
+  }
+
+  protected clientBranch(): string {
+    const id = this.clients().find((item) => item.id === this.selectedClient())?.branchId;
+    return this.branches().find((item) => item.id === id)?.name ?? 'Sin sede';
+  }
+
+  protected packageName(id: number): string {
+    return this.packages().find((item) => item.id === id)?.name ?? `Paquete ${id}`;
+  }
+
+  protected methodName(method: PaymentMethod): string {
+    return this.paymentMethods.find((item) => item.value === method)?.label ?? method;
+  }
+
+  protected percentage(numerator: number, denominator: number): string {
+    return denominator
+      ? (numerator / denominator).toLocaleString('es-CR', {
+          style: 'percent',
+          maximumFractionDigits: 1,
+        })
+      : '—';
+  }
+
+  protected loadReport(event?: SubmitEvent): void {
+    const month = event ? field(formData(event), 'month') : this.month();
+    void this.reportOperation.run(async () => {
+      this.month.set(month);
+      this.report.set(null);
+      this.report.set(await this.api.monthlyReport(month));
+    });
+  }
+
+  protected toggleGlobalNutrition(enabled: boolean): void {
+    void this.operation.run(async () => {
+      const flag = await this.api.globalNutrition(enabled);
+      this.globalNutrition.set(flag.enabled);
+      this.operation.notice.set('Disponibilidad global de nutrición actualizada.');
+      await this.loadDetails();
+    });
+  }
+
+  protected saveLanding(event: SubmitEvent): void {
+    const data = formData(event);
+    const entries = Object.fromEntries(
+      this.landingFields.map(({ key }) => [key, field(data, key)]),
+    );
+    void this.operation.run(async () => {
+      await this.api.saveLanding(entries);
+      this.landingEntries.update((current) => ({ ...current, ...entries }));
+      this.operation.notice.set('Contenido publicado en la landing.');
+    });
+  }
+
+  protected editTeam(index: number, part: number, value: string): void {
+    this.team.update((rows) =>
+      rows.map((row, position) =>
+        position === index ? row.map((item, column) => (column === part ? value : item)) : row,
+      ),
+    );
+  }
+
+  protected removeTeam(index: number): void {
+    this.team.update((rows) => rows.filter((_, position) => position !== index));
+  }
+
+  protected saveTeam(event: SubmitEvent): void {
+    formData(event);
+    void this.operation.run(async () => {
+      const rows = this.team().map((row) => row.map((value) => value.trim()));
+      if (rows.some((row) => row.some((value) => !value || /[;|\n]/.test(value))))
+        throw new Error(
+          'Completa cada ficha. Evita los saltos de línea, punto y coma y barras verticales.',
+        );
+      const team = rows.map((row) => row.join('|')).join(';');
+      if (team.length > 2000) throw new Error('Las fichas del equipo superan los 2000 caracteres.');
+      await this.api.saveLanding({ team });
+      this.operation.notice.set('Fichas del equipo publicadas.');
+    });
+  }
+
+  protected savePackage(event: SubmitEvent, id: number): void {
+    const data = formData(event);
+    void this.operation.run(async () => {
+      const plan = await this.api.savePackage(id, {
+        name: field(data, 'name'),
+        description: field(data, 'description'),
+        durationDays: Number(data.get('durationDays')),
+        price: Number(data.get('price')),
+      });
+      this.packages.update((items) => items.map((item) => (item.id === id ? plan : item)));
+      this.operation.notice.set('Paquete actualizado.');
+    });
+  }
+
+  protected editBranch(branch: Branch | 'new' | null): void {
+    this.branchEditor.set(branch);
+    this.schedules.set(
+      branch && branch !== 'new'
+        ? branch.schedules
+        : [{ isoDayOfWeek: 1, opensAt: '06:00', closesAt: '21:00' }],
+    );
+  }
+
+  protected addSchedule(): void {
+    this.schedules.update((rows) => [
+      ...rows,
+      { isoDayOfWeek: 1, opensAt: '06:00', closesAt: '21:00' },
+    ]);
+  }
+
+  protected removeSchedule(index: number, form: HTMLFormElement): void {
+    const data = new FormData(form);
+    this.schedules.set(this.scheduleData(data).filter((_, position) => position !== index));
+  }
+
+  private scheduleData(data: FormData): Schedule[] {
+    return data.getAll('day').map((day, index) => ({
+      isoDayOfWeek: Number(day),
+      opensAt: String(data.getAll('opensAt')[index]),
+      closesAt: String(data.getAll('closesAt')[index]),
+    }));
+  }
+
+  protected saveBranch(event: SubmitEvent, id?: number): void {
+    const data = formData(event);
+    const input: BranchInput = {
+      name: field(data, 'name'),
+      address: field(data, 'address'),
+      phone: field(data, 'phone'),
+      timeZone: field(data, 'timeZone'),
+      mapsUrl: field(data, 'mapsUrl'),
+      exceptionallyClosed: data.has('exceptionallyClosed'),
+      availability: {
+        slotCapacity: Number(data.get('slotCapacity')),
+        schedules: this.scheduleData(data),
+      },
+    };
+    void this.operation.run(async () => {
+      const branch = await this.api.saveBranch(input, id);
+      this.branches.update((items) =>
+        id ? items.map((item) => (item.id === id ? branch : item)) : [...items, branch],
+      );
+      this.editBranch(null);
+      this.operation.notice.set('Sede guardada.');
+    });
+  }
+
+  protected removeBranch(branch: Branch): void {
+    if (!window.confirm(`¿Eliminar la sede «${branch.name}»?`)) return;
+    void this.operation.run(async () => {
+      await this.api.deleteBranch(branch.id);
+      this.branches.update((items) => items.filter((item) => item.id !== branch.id));
+      if (this.reportBranch() === branch.id) this.reportBranch.set(0);
+      this.editBranch(null);
+      this.operation.notice.set('Sede eliminada.');
+    });
+  }
+
+  protected saveStaff(event: SubmitEvent, id: number): void {
+    const data = formData(event);
+    void this.operation.run(async () => {
+      const staff = await this.api.updateStaff(
+        id,
+        Number(data.get('branchId')),
+        data.has('enabled'),
+      );
+      this.staff.update((items) => items.map((item) => (item.id === id ? staff : item)));
+      this.operation.notice.set('Cuenta y asignación actualizadas.');
     });
   }
 
@@ -149,23 +472,23 @@ export class Administration {
       const id = this.selectedClient();
       await this.api.recordPayment(id, data.get('method') as PaymentMethod);
       this.operation.notice.set('Pago registrado.');
+      this.memberships.update((items) =>
+        items.map((item) => (item.clientId === id ? { ...item, status: 'ACTIVE' } : item)),
+      );
+      if (this.overdueOnly()) this.selectedClient.set(0);
       await this.loadDetails();
     });
   }
 
-  protected setOverride(event: SubmitEvent): void {
-    const data = formData(event);
+  protected setOverride(mode: OverdueOverride): void {
     void this.operation.run(async () => {
-      const billing = await this.api.setOverride(
-        this.selectedClient(),
-        data.get('mode') as OverdueOverride,
-      );
+      const billing = await this.api.setOverride(this.selectedClient(), mode);
       this.details.update((details) => details && { ...details, billing });
       this.operation.notice.set('Restricciones actualizadas.');
     });
   }
 
-  protected setNutrition(enabled: boolean): void {
+  protected setNutrition(enabled: boolean | null): void {
     void this.operation.run(async () => {
       const nutrition = await this.api.setNutrition(this.selectedClient(), enabled);
       this.details.update((details) => details && { ...details, nutrition });
@@ -178,7 +501,15 @@ export class Administration {
       const request = await this.api.reviewChange(id, approved);
       this.requests.update((items) => items.map((item) => (item.id === id ? request : item)));
       this.operation.notice.set(approved ? 'Solicitud aprobada.' : 'Solicitud rechazada.');
-      if (approved && this.selectedClient() === request.clientId) await this.loadDetails();
+      if (approved) {
+        const [clients, memberships] = await Promise.all([
+          this.api.clients(),
+          this.api.memberships(),
+        ]);
+        this.clients.set(clients);
+        this.memberships.set(memberships);
+        if (this.selectedClient() === request.clientId) await this.loadDetails();
+      }
     });
   }
 
@@ -202,6 +533,7 @@ export class Administration {
     void this.operation.run(async () => {
       const client = await this.api.createClient(registration(data));
       this.clients.update((clients) => [...clients, client]);
+      this.memberships.set(await this.api.memberships());
       form.reset();
       this.operation.notice.set('Cliente registrado.');
     });
@@ -222,6 +554,7 @@ export class Administration {
         role: data.get('role') as StaffRole,
         branchId: Number(data.get('branchId')),
       });
+      this.staff.set(await this.api.staff());
       form.reset();
       this.operation.notice.set('Cuenta del personal creada.');
     });

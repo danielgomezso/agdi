@@ -15,9 +15,13 @@ import {
   Billing,
   Booking,
   Branch,
+  BranchInput,
   ChangeInput,
   ChangeRequest,
   LoginInput,
+  MembershipPackage,
+  MembershipSummary,
+  MonthlyReport,
   ExerciseInput,
   MeasurementInput,
   NutritionInput,
@@ -33,6 +37,7 @@ import {
   Slot,
   SlotWeek,
   StaffInput,
+  StaffAccount,
   StaffShift,
   TrainingRuleInput,
   Token,
@@ -116,7 +121,10 @@ export class DemoStore {
       (account) => session?.accessToken === `demo-${account.id}`,
     );
     requireDemo(
-      actor && actor.role === session?.role && (!roles.length || roles.includes(actor.role)),
+      actor &&
+        actor.enabled !== false &&
+        actor.role === session?.role &&
+        (!roles.length || roles.includes(actor.role)),
       'Tu sesión no tiene acceso a esta operación.',
     );
     return actor;
@@ -138,7 +146,7 @@ export class DemoStore {
   }
 
   private profileView(account: DemoAccount): Profile {
-    const { credential, ...profile } = account;
+    const { credential, enabled, ...profile } = account;
     return { ...profile, age: profile.birthDate ? ageOn(profile.birthDate) : null };
   }
 
@@ -155,7 +163,7 @@ export class DemoStore {
     const account = this.state.accounts.find(
       (profile) => profile.email === input.email.trim().toLowerCase(),
     );
-    requireDemo(account, 'Correo o contraseña incorrectos.');
+    requireDemo(account && account.enabled !== false, 'Correo o contraseña incorrectos.');
     const credential = account.credential;
     const valid = credential
       ? (await hashPassword(input.password, credential.salt)) === credential.hash
@@ -163,7 +171,10 @@ export class DemoStore {
     requireDemo(
       valid &&
         this.state.accounts.some(
-          (profile) => profile.id === account.id && profile.credential === credential,
+          (profile) =>
+            profile.id === account.id &&
+            profile.credential === credential &&
+            profile.enabled !== false,
         ),
       'Correo o contraseña incorrectos.',
     );
@@ -173,7 +184,7 @@ export class DemoStore {
   quickLogin(id: DemoAccountId): Token {
     const account = this.state.accounts.find((profile) => profile.id === id);
     requireDemo(
-      account && demoAccounts.some((profile) => profile.id === id),
+      account && account.enabled !== false && demoAccounts.some((profile) => profile.id === id),
       'Acceso rápido no disponible.',
     );
     return this.token(account);
@@ -191,6 +202,35 @@ export class DemoStore {
   async createStaff(input: StaffInput): Promise<Profile> {
     this.actor('ADMIN');
     return this.profileView(await this.addAccount(input, input.role));
+  }
+
+  staff(): StaffAccount[] {
+    this.actor('ADMIN');
+    return this.state.accounts.flatMap((account) =>
+      account.role === 'TRAINER' || account.role === 'NUTRITIONIST'
+        ? [{ ...this.profileView(account), role: account.role, enabled: account.enabled !== false }]
+        : [],
+    );
+  }
+
+  updateStaff(id: number, branchId: number, enabled: boolean): StaffAccount {
+    const staff = this.staff().find((item) => item.id === id);
+    requireDemo(
+      staff && this.state.branches.some((item) => item.id === branchId),
+      'Selecciona una sede válida.',
+    );
+    requireDemo(
+      (enabled && staff.branchId === branchId) ||
+        !this.state.staffShifts?.some((shift) => shift.staffId === id && !shift.checkedOutAt),
+      'El personal debe cerrar su turno antes de cambiar de sede o desactivar la cuenta.',
+    );
+    return this.mutate((state) => {
+      Object.assign(
+        state.accounts.find((item) => item.id === id)!,
+        { enabled, branchId },
+      );
+      return { ...staff, enabled, branchId };
+    });
   }
 
   private async addAccount(input: Registration | StaffInput, role: Role): Promise<DemoAccount> {
@@ -260,7 +300,7 @@ export class DemoStore {
 
   updateProfile(input: PersonInput): Profile {
     const actor = this.actor('CLIENT');
-    this.requireCurrentMembership();
+    this.requireUnrestrictedMembership();
     requireDemo(
       input.firstName.trim() && input.lastName.trim(),
       'Completa el nombre y los apellidos.',
@@ -292,7 +332,187 @@ export class DemoStore {
   }
 
   landing() {
-    return { ...demoLanding, ...this.state.landing };
+    const content = { ...demoLanding, ...this.state.landing };
+    const edits = this.state.landingEntries ?? {};
+    return {
+      ...content,
+      hero: {
+        title: edits['hero_title'] ?? content.hero.title,
+        description: edits['hero_description'] ?? content.hero.description,
+      },
+      about: {
+        title: edits['about_title'] ?? content.about.title,
+        description: edits['about_description'] ?? content.about.description,
+      },
+      story: {
+        mission: edits['mission'] ?? content.story?.mission ?? null,
+        vision: edits['vision'] ?? content.story?.vision ?? null,
+        values: edits['values'] ?? content.story?.values ?? null,
+        team: edits['team'] ?? content.story?.team ?? null,
+      },
+      contact: {
+        email: edits['contact_email'] ?? content.contact?.email ?? null,
+        instagramUrl: edits['instagram_url'] ?? content.contact?.instagramUrl ?? null,
+        facebookUrl: edits['facebook_url'] ?? content.contact?.facebookUrl ?? null,
+      },
+    };
+  }
+
+  landingEntries() {
+    this.actor('ADMIN');
+    const { hero, about, story, contact } = this.landing();
+    return Object.entries({
+      hero_title: hero.title,
+      hero_description: hero.description,
+      about_title: about.title,
+      about_description: about.description,
+      mission: story.mission,
+      vision: story.vision,
+      values: story.values,
+      team: story.team,
+      contact_email: contact.email,
+      instagram_url: contact.instagramUrl,
+      facebook_url: contact.facebookUrl,
+    }).map(([key, value]) => ({ key, value: value ?? '' }));
+  }
+
+  saveLanding(entries: Record<string, string>): void {
+    this.actor('ADMIN');
+    requireDemo(
+      Object.values(entries).every((value) => value.length <= 2000),
+      'El contenido supera 2000 caracteres.',
+    );
+    this.mutate((state) => {
+      state.landingEntries = { ...state.landingEntries, ...entries };
+    });
+  }
+
+  savePackage(
+    id: number,
+    input: Omit<MembershipPackage, 'id' | 'currencyCode'>,
+  ): MembershipPackage {
+    this.actor('ADMIN');
+    return this.mutate((state) => {
+      const plan = state.packages.find((item) => item.id === id);
+      requireDemo(
+        plan && !state.packages.some((item) => item.id !== id && item.name === input.name),
+        'No se pudo actualizar el paquete. Comprueba que el nombre sea único.',
+      );
+      return Object.assign(plan, input);
+    });
+  }
+
+  saveBranch(input: BranchInput, id?: number): Branch {
+    this.actor('ADMIN');
+    const { availability, ...details } = input;
+    const schedules = [...availability.schedules].sort(
+      (left, right) =>
+        left.isoDayOfWeek - right.isoDayOfWeek || left.opensAt.localeCompare(right.opensAt),
+    );
+    requireDemo(
+      schedules.every(
+        (item, index) =>
+          item.opensAt < item.closesAt &&
+          (index === 0 ||
+            schedules[index - 1].isoDayOfWeek !== item.isoDayOfWeek ||
+            schedules[index - 1].closesAt <= item.opensAt),
+      ),
+      'Revisa el horario y los turnos superpuestos.',
+    );
+    branchClock(details.timeZone);
+    return this.mutate((state) => {
+      const current = state.branches.find((branch) => branch.id === id);
+      requireDemo(
+        (id === undefined || current) &&
+          !state.branches.some((branch) => branch.id !== id && branch.name === details.name),
+        'No se pudo guardar la sede. Comprueba que el nombre sea único.',
+      );
+      const branch: Branch = {
+        ...details,
+        id: id ?? state.nextId++,
+        status: 'CLOSED',
+        ...availability,
+        schedules,
+      };
+      const counts = new Map<string, number>();
+      for (const reservation of state.reservations) {
+        if (
+          reservation.branchId !== id ||
+          reservation.status !== 'BOOKED' ||
+          !branchDateTime(reservation, branch)
+        )
+          continue;
+        const key = `${reservation.date}T${reservation.startsAt}`;
+        const count = (counts.get(key) ?? 0) + 1;
+        counts.set(key, count);
+        requireDemo(
+          count <= branch.slotCapacity &&
+            schedules.some((shift) => {
+              const offset = minutes(reservation.startsAt) - minutes(shift.opensAt);
+              return (
+                shift.isoDayOfWeek === isoWeekday(reservation.date) &&
+                offset >= 0 &&
+                offset % 60 === 0 &&
+                minutes(shift.closesAt) - minutes(reservation.startsAt) >= 60
+              );
+            }),
+          'El horario o el cupo entra en conflicto con reservas existentes.',
+        );
+      }
+      state.branches = [...state.branches.filter((item) => item.id !== id), branch];
+      return this.branchView(branch);
+    });
+  }
+
+  deleteBranch(id: number): void {
+    this.actor('ADMIN');
+    this.mutate((state) => {
+      requireDemo(
+        !state.accounts.some((item) => item.branchId === id) &&
+          !state.reservations.some((item) => item.branchId === id) &&
+          !state.staffShifts?.some((item) => item.branchId === id) &&
+          !state.changes.some((item) => item.type === 'BRANCH' && item.targetId === id),
+        'La sede tiene cuentas o historial asociado. Puedes aplicar un cierre excepcional.',
+      );
+      state.branches = state.branches.filter((item) => item.id !== id);
+    });
+  }
+
+  memberships(date = today()): MembershipSummary[] {
+    this.actor('ADMIN');
+    return this.state.memberships.flatMap((member) => {
+      const client = this.state.accounts.find((item) => item.id === member.clientId);
+      return client?.joinedOn && client.joinedOn <= date
+        ? [
+            {
+              clientId: client.id,
+              packageId: member.packageId,
+              branchId: client.branchId,
+              status: this.billing(client.id, date).status,
+            },
+          ]
+        : [];
+    });
+  }
+
+  monthlyReport(month: string): MonthlyReport {
+    const current = today();
+    requireDemo(month <= current.slice(0, 7), 'Selecciona un mes actual o anterior.');
+    const [year, monthNumber] = month.split('-').map(Number);
+    const end = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
+    const memberships = this.memberships(end < current ? end : current);
+    const income: Record<string, number> = {};
+    for (const member of this.state.memberships) {
+      for (const payment of member.payments) {
+        if (payment.status !== 'PAID' || !payment.paidOn?.startsWith(month)) continue;
+        const code = payment.currencyCode ?? 'CRC';
+        income[code] = Math.round(((income[code] ?? 0) + payment.amountDue) * 100) / 100;
+      }
+    }
+    const occupied = this.state.reservations
+      .filter((item) => item.date.startsWith(month) && ['BOOKED', 'ATTENDED'].includes(item.status))
+      .map(({ branchId, date, startsAt }) => ({ branchId, date, startsAt }));
+    return { memberships, income, occupied };
   }
 
   personalRoutine() {
@@ -302,7 +522,7 @@ export class DemoStore {
 
   savePersonalRoutine(isoDayOfWeek: number, exercises: string) {
     const actor = this.actor('CLIENT');
-    this.requireCurrentMembership();
+    this.requireUnrestrictedMembership();
     requireDemo(
       Number.isInteger(isoDayOfWeek) &&
         isoDayOfWeek >= 1 &&
@@ -319,10 +539,10 @@ export class DemoStore {
     });
   }
 
-  private requireCurrentMembership(): void {
+  private requireUnrestrictedMembership(): void {
     requireDemo(
-      this.billing().status !== 'OVERDUE',
-      'Regulariza tu membresía para guardar cambios.',
+      !this.billing().restricted,
+      'Tu membresía tiene restricciones para guardar cambios.',
     );
   }
 
@@ -360,27 +580,22 @@ export class DemoStore {
     });
   }
 
-  billing(clientId?: number): Billing {
+  billing(clientId?: number, date = today()): Billing {
     const actor = this.actor(clientId === undefined ? 'CLIENT' : 'ADMIN');
     const id = clientId ?? actor.id;
     const member = this.state.memberships.find((item) => item.clientId === id);
     requireDemo(member, 'No se encontró la membresía.');
-    const date = today();
     const monthStart = `${date.slice(0, 7)}-01`;
     const gracePeriodEndsOn = `${date.slice(0, 7)}-05`;
     const paid = member.payments.some(
       (payment) =>
         payment.status === 'PAID' &&
-        (payment.startsOn >= monthStart ||
-          payment.endsOn >= gracePeriodEndsOn ||
-          payment.endsOn >= date),
+        payment.paidOn !== null &&
+        payment.paidOn <= date &&
+        payment.startsOn <= date &&
+        (payment.startsOn >= monthStart || payment.endsOn >= gracePeriodEndsOn),
     );
-    const overdue =
-      !paid &&
-      (date > gracePeriodEndsOn ||
-        member.payments.some(
-          (payment) => payment.status === 'OVERDUE' && payment.startsOn === monthStart,
-        ));
+    const overdue = !paid && date > gracePeriodEndsOn;
     return {
       clientId: id,
       packageId: member.packageId,
@@ -758,19 +973,36 @@ export class DemoStore {
     const id = clientId ?? actor.id;
     this.client(id);
     const member = this.state.memberships.find((item) => item.clientId === id)!;
+    const clientOverride =
+      member.nutritionOverride === undefined
+        ? member.nutritionEnabled
+          ? true
+          : null
+        : member.nutritionOverride;
+    const globalEnabled = this.state.globalNutrition ?? false;
     return {
-      globalEnabled: false,
-      clientEnabled: member.nutritionEnabled,
-      enabled: member.nutritionEnabled,
+      globalEnabled,
+      clientEnabled: clientOverride === true,
+      enabled: clientOverride ?? globalEnabled,
+      clientOverride,
     };
   }
 
-  setNutrition(clientId: number, enabled: boolean) {
+  setNutrition(clientId: number, enabled: boolean | null) {
     this.client(clientId, 'ADMIN');
     this.mutate((state) => {
-      state.memberships.find((item) => item.clientId === clientId)!.nutritionEnabled = enabled;
+      state.memberships.find((item) => item.clientId === clientId)!.nutritionOverride = enabled;
     });
     return this.nutritionAccess(clientId);
+  }
+
+  globalNutrition(enabled?: boolean) {
+    this.actor('ADMIN');
+    if (enabled !== undefined)
+      this.mutate((state) => {
+        state.globalNutrition = enabled;
+      });
+    return { enabled: this.state.globalNutrition ?? false };
   }
 
   nutritionPlans(clientId: number) {

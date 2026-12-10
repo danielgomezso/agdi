@@ -21,14 +21,14 @@
 
   @if (profile(); as client) {
     @if (billing(); as membership) {
-      @if (bookingLocked()) {
+      @if (accountRestricted()) {
         <p class="membership-alert" role="status">
           @if (overdue()) {
             <strong>Tu membresía tiene un pago pendiente.</strong>
             Regulariza tu pago para volver a reservar cupos y editar tu rutina personal. Tu ficha y
             tu estado de cuenta siguen disponibles para consulta.
           } @else {
-            <strong>Reservas restringidas.</strong> Contacta a administración para revisar tu
+            <strong>Tu cuenta tiene restricciones.</strong> Contacta a administración para revisar tu
             membresía.
           }
         </p>
@@ -68,7 +68,7 @@
             <p>{{ branch.address }}</p>
           }
           <form (submit)="book($event)">
-            <fieldset [disabled]="bookingLocked() || saveOperation.busy()">
+            <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
               <label
                 >Sede
                 <select
@@ -115,7 +115,7 @@
                     <strong>{{ day.label }}</strong><time [attr.datetime]="day.date"
                       >{{ day.date.slice(8) }}/{{ day.date.slice(5, 7) }}</time
                     >
-                    @if (!bookingLocked() && !slotsOperation.busy() && day.date >= today) {
+                    @if (!accountRestricted() && !slotsOperation.busy() && day.date >= today) {
                       <span>{{ day.count }} {{ day.count === 1 ? 'horario' : 'horarios' }}</span>
                     }
                   </button>
@@ -172,7 +172,7 @@
                   {{ branchName(reservation.branchId) }} ·
                   {{ reservationLabels[reservation.status] }}
                 </p>
-                @if (!overdue() && canCancel(reservation)) {
+                @if (!accountRestricted() && canCancel(reservation)) {
                   <button
                     class="action secondary small"
                     [disabled]="saveOperation.busy()"
@@ -191,7 +191,7 @@
         <section class="card" aria-labelledby="change-title">
           <h2 id="change-title">Solicitudes de cambio</h2>
           <form (submit)="submitChange($event)">
-            <fieldset [disabled]="overdue() || saveOperation.busy()">
+            <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
               <div class="form-grid">
                 <label
                   >Tipo de cambio
@@ -322,7 +322,7 @@
             }
           } @else {
             <form (submit)="savePersonalRoutine($event)">
-              <fieldset [disabled]="overdue() || saveOperation.busy()">
+              <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
                 <label
                   >Ejercicios del {{ weekdays[routineDay() - 1] }}
                   <textarea
@@ -404,7 +404,7 @@
               · {{ client.age }} años
             }
           </p>
-          @if (overdue()) {
+          @if (accountRestricted()) {
             <p>
               <strong>{{ client.firstName }} {{ client.lastName }}</strong>
             </p>
