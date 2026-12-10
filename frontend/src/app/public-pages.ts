@@ -5,9 +5,11 @@ import { BranchStatus } from './core/branch-status';
 import { GymApi, Operation } from './core/gym-api';
 import { formatAmount, weekdays } from './core/labels';
 import { Branch, LandingContent, MembershipPackage } from './core/models';
+import { HeroCarousel } from './hero-carousel';
+import { ScrollSequence } from './scroll-sequence';
 
 @Component({
-  imports: [RouterLink],
+  imports: [HeroCarousel, RouterLink, ScrollSequence],
   providers: [BranchStatus],
   host: { class: 'brand-page vida-page landing-page' },
   templateUrl: './landing.html',

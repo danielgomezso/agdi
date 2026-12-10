@@ -30,7 +30,10 @@ class LandingService {
                 new LandingDtos.Story(values.get(LandingKey.MISSION.value()), values.get(LandingKey.VISION.value()),
                         values.get(LandingKey.VALUES.value()), values.get(LandingKey.TEAM.value())),
                 new LandingDtos.Contact(values.get(LandingKey.CONTACT_EMAIL.value()),
-                        values.get(LandingKey.INSTAGRAM_URL.value()), values.get(LandingKey.FACEBOOK_URL.value())));
+                        values.get(LandingKey.INSTAGRAM_URL.value()), values.get(LandingKey.FACEBOOK_URL.value())),
+                values.get(LandingKey.HERO_IMAGES.value()),
+                new LandingDtos.Theme(values.get(LandingKey.THEME_ACCENT.value()),
+                        values.get(LandingKey.THEME_DARK.value()), values.get(LandingKey.THEME_LIGHT.value())));
     }
 
     List<LandingDtos.Entry> entries() {

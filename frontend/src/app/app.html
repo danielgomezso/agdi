@@ -15,12 +15,7 @@
       />
     </a>
     <div class="navigation">
-      @if (role(); as activeRole) {
-        <a [routerLink]="workspace()" routerLinkActive="active" ariaCurrentWhenActive="page">{{
-          roleLabels[activeRole]
-        }}</a>
-        <button class="nav-button" type="button" (click)="signOut()">Cerrar sesión</button>
-      } @else {
+      @if (!role() || (role() === 'CLIENT' && onLanding())) {
         <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page"
           >Iniciar sesión</a
         >
@@ -31,11 +26,13 @@
           ariaCurrentWhenActive="page"
           >Registrarse</a
         >
-      }
-      @if (useMock) {
-        <button class="nav-button demo-reset" type="button" (click)="resetDemo()">
-          Reiniciar datos de demo
-        </button>
+      } @else if (role(); as activeRole) {
+        @if (activeRole !== 'CLIENT') {
+          <a [routerLink]="workspace()" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+            roleLabels[activeRole]
+          }}</a>
+        }
+        <button class="nav-button" type="button" (click)="signOut()">Cerrar sesión</button>
       }
     </div>
   </nav>
@@ -56,4 +53,7 @@
     <img src="brand/agdi-mark.png" alt="" width="26" height="26" />
     <span>Powered by AGDI</span>
   </div>
+  @if (useMock) {
+    <button class="demo-reset" type="button" (click)="resetDemo()">Reiniciar datos de demo</button>
+  }
 </footer>

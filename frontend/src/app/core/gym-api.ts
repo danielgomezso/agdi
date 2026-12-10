@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { DemoAccountId } from './demo-data';
 import { DemoStore } from './demo-store';
+import { defaultLandingTheme, landingTheme } from './landing-design';
 import {
   Billing,
   Booking,
@@ -51,6 +52,8 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 export class GymApi {
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
+  private readonly theme = signal(defaultLandingTheme);
+  readonly vidaTheme = this.theme.asReadonly();
   readonly useMock = environment.useMock;
 
   private async request<T>(
@@ -70,7 +73,10 @@ export class GymApi {
   }
 
   resetDemo(): void {
-    if (this.useMock) this.injector.get(DemoStore).reset();
+    if (this.useMock) {
+      this.injector.get(DemoStore).reset();
+      this.theme.set(defaultLandingTheme);
+    }
   }
 
   async quickLogin(id: DemoAccountId): Promise<Token> {
@@ -210,8 +216,10 @@ export class GymApi {
     );
   }
 
-  landing() {
-    return this.request<LandingContent>('GET', '/landing', (demo) => demo.landing());
+  async landing() {
+    const content = await this.request<LandingContent>('GET', '/landing', (demo) => demo.landing());
+    this.theme.set(landingTheme(content.theme));
+    return content;
   }
 
   branches() {

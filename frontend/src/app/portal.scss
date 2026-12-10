@@ -1,18 +1,64 @@
+:host {
+  --brand-alert: #93565b;
+  --brand-alert-surface: #f7eaeb;
+}
+
 .page-heading {
   padding: clamp(1.25rem, 4vw, 2.5rem);
   border-radius: 1rem;
   background: var(--vida-charcoal);
   color: var(--vida-white);
 
-  p {
+  .branch-name {
     color: var(--vida-green);
+    font-weight: 650;
   }
 }
 
+.portal-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 1.25rem;
+  padding: 0.35rem;
+  border: 1px solid var(--brand-border);
+  border-radius: 0.9rem;
+  background: var(--brand-card);
+
+  a {
+    flex: 1 1 auto;
+    padding: 0.7rem 0.95rem;
+    border-radius: 0.65rem;
+    font-size: 0.86rem;
+    font-weight: 750;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--brand-background);
+  }
+
+  a[aria-current='page'] {
+    background: var(--brand-accent);
+    color: var(--brand-on-accent);
+  }
+}
+
+.dashboard-grid[hidden] {
+  display: none;
+}
+
 .membership-alert {
-  background: var(--vida-orange);
-  color: var(--vida-charcoal);
-  border: 0;
+  border-color: var(--brand-alert);
+}
+
+.branch-status:not(.open)::before {
+  background: var(--brand-muted);
+}
+
+.feedback.error {
+  color: #4b2428;
 }
 
 .wide {
@@ -46,11 +92,6 @@
   @media (max-width: 720px) {
     grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
   }
-}
-
-.reserve-action {
-  background: var(--vida-orange);
-  border-color: var(--vida-orange);
 }
 
 .exercise-steps {
@@ -101,6 +142,6 @@
   }
 
   &.muscle .bar span {
-    background: var(--vida-orange);
+    background: var(--vida-charcoal);
   }
 }

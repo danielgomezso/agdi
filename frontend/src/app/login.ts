@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { demoAccounts, DemoAccountId } from './core/demo-data';
 import { credentials, formData, registration } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
@@ -8,7 +8,7 @@ import { homeFor, SessionStore } from './core/session';
 import { RegistrationFields } from './registration-fields';
 
 @Component({
-  imports: [RegistrationFields],
+  imports: [RegistrationFields, RouterLink],
   host: { class: 'brand-page vida-page login-page' },
   templateUrl: './login.html',
   styleUrl: './login.scss',

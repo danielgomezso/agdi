@@ -363,6 +363,12 @@
                 @for (field of landingFields; track field.key) {
                   <label
                     >{{ field.label }}
+                    @if (field.key === 'hero_images') {
+                      <small
+                        >Una foto por línea: URL HTTPS o ruta local, seguida de | y una
+                        descripción.</small
+                      >
+                    }
                     @if (field.type) {
                       <input
                         [type]="field.type"
@@ -374,7 +380,7 @@
                     } @else {
                       <textarea
                         [name]="field.key"
-                        rows="2"
+                        [rows]="field.key === 'hero_images' ? 4 : 2"
                         required
                         maxlength="2000"
                         [value]="landingEntries()[field.key] ?? ''"

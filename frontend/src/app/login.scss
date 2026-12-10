@@ -32,11 +32,20 @@
   .brand-logo {
     padding: 0;
   }
+}
 
-  .platform-seal {
-    margin-top: 1.5rem;
-    width: max-content;
-  }
+.back-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding-block: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.login-seal {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 
 .auth-options {

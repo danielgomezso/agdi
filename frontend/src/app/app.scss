@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  --vida-off-white: color-mix(in srgb, var(--vida-white) 95.5%, var(--vida-charcoal));
 }
 
 .site-header {
@@ -66,8 +67,15 @@ nav {
 }
 
 .demo-reset {
-  background: var(--vida-off-white);
-  border-color: #b5c0b9;
+  min-height: 2rem;
+  border: 0;
+  padding: 0.25rem 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .register-link {
@@ -90,10 +98,10 @@ nav {
     }
   }
 
-  .demo-reset {
-    background: var(--agdi-yellow);
-    color: var(--agdi-black);
-    border-color: var(--agdi-yellow);
+  footer {
+    background: var(--agdi-black);
+    color: var(--agdi-white);
+    border-color: #3a3a3a;
   }
 }
 
@@ -123,13 +131,17 @@ router-outlet {
 }
 
 footer {
-  display: grid;
-  justify-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   padding: 1rem;
   border-top: 1px solid #e0e0e0;
   background: var(--agdi-off-white);
 }
 
-:host:has(.login-page) footer {
+:host:has(.login-page) footer .platform-seal,
+:host:has(.login-page) footer:not(:has(button)) {
   display: none;
 }

@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { defaultHeroImages, landingTheme } from './landing-design';
 import { addDays, ageOn, branchClock, isoWeekday, today } from './dates';
 import {
   createDemoState,
@@ -336,6 +337,12 @@ export class DemoStore {
     const edits = this.state.landingEntries ?? {};
     return {
       ...content,
+      heroImages: edits['hero_images'] ?? null,
+      theme: landingTheme({
+        accent: edits['theme_accent'],
+        dark: edits['theme_dark'],
+        light: edits['theme_light'],
+      }),
       hero: {
         title: edits['hero_title'] ?? content.hero.title,
         description: edits['hero_description'] ?? content.hero.description,
@@ -360,10 +367,14 @@ export class DemoStore {
 
   landingEntries() {
     this.actor('ADMIN');
-    const { hero, about, story, contact } = this.landing();
+    const { hero, heroImages, theme, about, story, contact } = this.landing();
     return Object.entries({
       hero_title: hero.title,
       hero_description: hero.description,
+      hero_images: heroImages ?? defaultHeroImages,
+      theme_accent: theme.accent,
+      theme_dark: theme.dark,
+      theme_light: theme.light,
       about_title: about.title,
       about_description: about.description,
       mission: story.mission,
