@@ -26,13 +26,19 @@ INSERT INTO branch_schedules (id, branch_id, iso_day_of_week, opens_at, closes_a
 
 INSERT INTO users (id, role_id, branch_id, first_name, last_name, email) VALUES
     (1, 1, NULL, 'Sofía', 'Mora Vargas', 'sofia.mora@vidafitness.example'),
-    (2, 2, 1, 'Diego', 'Solano Ruiz', 'diego.solano@vidafitness.example'),
-    (3, 2, 2, 'Valeria', 'Rojas León', 'valeria.rojas@vidafitness.example'),
-    (4, 3, 1, 'Andrea', 'Chaves Soto', 'andrea.chaves@vidafitness.example'),
+    (2, 2, NULL, 'Diego', 'Solano Ruiz', 'diego.solano@vidafitness.example'),
+    (3, 2, NULL, 'Valeria', 'Rojas León', 'valeria.rojas@vidafitness.example'),
+    (4, 3, NULL, 'Andrea', 'Chaves Soto', 'andrea.chaves@vidafitness.example'),
     (5, 4, 1, 'Mariana', 'Jiménez Arias', 'mariana.jimenez@example.com'),
     (6, 4, 2, 'Luis', 'Vargas Rojas', 'luis.vargas@example.com'),
     (7, 4, 2, 'Camila', 'Méndez Castro', 'camila.mendez@example.com'),
     (8, 4, 1, 'Daniel', 'Aguilar Vega', 'daniel.aguilar@example.com');
+
+INSERT INTO staff_branches (user_id, branch_id) VALUES
+    (2, 1),
+    (3, 1),
+    (3, 2),
+    (4, 1);
 
 INSERT INTO membership_packages (id, name, description, duration_days, price, currency_code, includes_nutrition) VALUES
     (1, 'Esencial', 'Acceso al gimnasio en tu sede y orientación inicial.', 30, 22000.00, 'CRC', 0),

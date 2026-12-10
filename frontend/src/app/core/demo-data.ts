@@ -133,7 +133,7 @@ export function createDemoState(): DemoState {
   const account = (
     id: number,
     role: Role,
-    branchId: number | null,
+    branches: number | number[] | null,
     firstName: string,
     lastName: string,
     email: string,
@@ -141,7 +141,8 @@ export function createDemoState(): DemoState {
   ): DemoAccount => ({
     id,
     role,
-    branchId,
+    branchId: role === 'CLIENT' && typeof branches === 'number' ? branches : null,
+    branchIds: branches === null || role === 'CLIENT' ? [] : [branches].flat(),
     firstName,
     lastName,
     email,
@@ -241,7 +242,7 @@ export function createDemoState(): DemoState {
     accounts: [
       account(1, 'ADMIN', null, 'Sofía', 'Mora Vargas', 'sofia.mora@vidafitness.example'),
       account(2, 'TRAINER', 1, 'Diego', 'Solano Ruiz', 'diego.solano@vidafitness.example'),
-      account(3, 'TRAINER', 2, 'Valeria', 'Rojas León', 'valeria.rojas@vidafitness.example'),
+      account(3, 'TRAINER', [1, 2], 'Valeria', 'Rojas León', 'valeria.rojas@vidafitness.example'),
       account(4, 'NUTRITIONIST', 1, 'Andrea', 'Chaves Soto', 'andrea.chaves@vidafitness.example'),
       account(
         5,

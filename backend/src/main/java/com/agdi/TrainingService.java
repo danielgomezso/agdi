@@ -2,7 +2,6 @@ package com.agdi;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -144,7 +143,7 @@ class TrainingService {
             throw ApiErrors.badRequest("A trainer must be specified");
         }
         Account trainer = profiles.account(trainerId);
-        if (trainer.role.code != Role.TRAINER || !trainer.enabled || !Objects.equals(trainer.branchId, client.branchId)) {
+        if (trainer.role.code != Role.TRAINER || !trainer.enabled || (client.branchId == null || !trainer.staffBranchIds().contains(client.branchId))) {
             throw ApiErrors.badRequest("The trainer must be active at the client's branch");
         }
         return trainer.id;

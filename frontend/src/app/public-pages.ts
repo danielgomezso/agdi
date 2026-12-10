@@ -1,3 +1,4 @@
+import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { HeroCarousel } from './hero-carousel';
 import { ScrollSequence } from './scroll-sequence';
 
 @Component({
-  imports: [HeroCarousel, RouterLink, ScrollSequence],
+  imports: [OperationFeedback, HeroCarousel, RouterLink, ScrollSequence],
   providers: [BranchStatus],
   host: { class: 'brand-page vida-page landing-page' },
   templateUrl: './landing.html',

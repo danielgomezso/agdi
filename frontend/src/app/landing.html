@@ -183,9 +183,9 @@
       }
     </section>
   </div>
-} @else if (operation.error()) {
+} @else if (!operation.busy()) {
   <section class="brand-content">
-    <p class="feedback error" role="alert">{{ operation.error() }}</p>
+    <app-operation-feedback [operation]="operation" />
     <button class="action secondary" (click)="load()">Reintentar</button>
   </section>
 } @else {

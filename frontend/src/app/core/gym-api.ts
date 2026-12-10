@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, Injector, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Injector, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { DemoAccountId } from './demo-data';
@@ -114,11 +114,12 @@ export class GymApi {
     );
   }
 
-  markStaffShift(checkingOut: boolean) {
+  markStaffShift(checkingOut: boolean, branchId?: number) {
+    const checkIn = branchId ? `/attendance/check-in?branchId=${branchId}` : '/attendance/check-in';
     return this.request<StaffShift>(
       'POST',
-      checkingOut ? '/attendance/check-out' : '/attendance/check-in',
-      (demo) => demo.markStaffShift(checkingOut),
+      checkingOut ? '/attendance/check-out' : checkIn,
+      (demo) => demo.markStaffShift(checkingOut, branchId),
     );
   }
 
@@ -147,12 +148,12 @@ export class GymApi {
     return this.request<StaffAccount[]>('GET', '/admin/staff', (demo) => demo.staff());
   }
 
-  updateStaff(id: number, branchId: number, enabled: boolean) {
+  updateStaff(id: number, branchIds: number[], enabled: boolean) {
     return this.request<StaffAccount>(
       'PUT',
       `/admin/staff/${id}`,
-      (demo) => demo.updateStaff(id, branchId, enabled),
-      { branchId, enabled },
+      (demo) => demo.updateStaff(id, branchIds, enabled),
+      { branchIds, enabled },
     );
   }
 
@@ -230,10 +231,6 @@ export class GymApi {
     return this.request<MembershipPackage[]>('GET', '/auth/registration-packages', (demo) =>
       demo.packages(),
     );
-  }
-
-  status() {
-    return this.request<{ available: boolean }>('GET', '/status', () => ({ available: true }));
   }
 
   setClosure(id: number, closed: boolean) {
@@ -437,21 +434,56 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'No se pudo completar la operación.';
 }
 
+type FeedbackKind = 'error' | 'success' | 'warning';
+
 export class Operation {
   readonly busy = signal(false);
-  readonly error = signal('');
-  readonly notice = signal('');
+  readonly failed = signal(false);
+  private readonly currentFeedback = signal<{ text: string; kind: FeedbackKind } | null>(null);
+  readonly feedback = this.currentFeedback.asReadonly();
+  private timer?: ReturnType<typeof setTimeout>;
+  private view = 0;
+  private runningView?: number;
+  private destroyed = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.clear();
+    });
+  }
+
+  dismiss(): void {
+    clearTimeout(this.timer);
+    this.currentFeedback.set(null);
+  }
+
+  clear(): void {
+    this.view++;
+    this.dismiss();
+  }
+
+  showNotice(text: string, kind: FeedbackKind = 'success'): void {
+    if (this.destroyed || (this.runningView !== undefined && this.runningView !== this.view))
+      return;
+    this.dismiss();
+    this.currentFeedback.set({ text, kind });
+    this.timer = setTimeout(() => this.dismiss(), 3800);
+  }
 
   async run(action: () => Promise<void>): Promise<void> {
-    if (this.busy()) return;
-    this.error.set('');
-    this.notice.set('');
+    if (this.busy() || this.destroyed) return;
+    this.dismiss();
+    this.failed.set(false);
+    this.runningView = this.view;
     this.busy.set(true);
     try {
       await action();
     } catch (error) {
-      this.error.set(errorMessage(error));
+      this.failed.set(true);
+      this.showNotice(errorMessage(error), 'error');
     } finally {
+      this.runningView = undefined;
       this.busy.set(false);
     }
   }

@@ -37,14 +37,7 @@
     </div>
   </nav>
 </header>
-@if (notice()) {
-  <div class="global-notice" role="status">
-    {{ notice() }}
-    <button type="button" class="nav-button" (click)="notice.set('')" aria-label="Cerrar aviso">
-      ×
-    </button>
-  </div>
-}
+<app-operation-feedback class="global-notice" [operation]="feedback" />
 
 <main><router-outlet /></main>
 

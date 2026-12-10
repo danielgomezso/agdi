@@ -36,15 +36,17 @@ class AttendanceService {
     }
 
     @Transactional
-    AttendanceDtos.Shift checkIn(Long staffId) {
+    AttendanceDtos.Shift checkIn(Long staffId, Long branchId) {
         Account staff = lockStaff(staffId);
         if (attendance.findByStaffIdAndCheckedOutAtIsNull(staffId).isPresent()) {
             throw ApiErrors.conflict("The staff member already has an open shift");
         }
-        if (staff.branchId == null) {
-            throw ApiErrors.conflict("The staff member has no assigned branch");
+        List<Long> assigned = staff.staffBranchIds();
+        Long selected = branchId == null && assigned.size() == 1 ? assigned.get(0) : branchId;
+        if (selected == null || !assigned.contains(selected)) {
+            throw ApiErrors.badRequest("Select an assigned branch");
         }
-        Branch branch = branches.findById(staff.branchId).orElseThrow(() -> ApiErrors.notFound("Branch"));
+        Branch branch = branches.findById(selected).orElseThrow(() -> ApiErrors.notFound("Branch"));
         Instant now = currentInstant();
         StaffAttendance shift = new StaffAttendance();
         shift.staffId = staff.id;

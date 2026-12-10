@@ -92,6 +92,60 @@ class AgdiApplicationTests {
     }
 
     @Test
+    void assignsStaffToSeveralBranchesAndUsesTheAssignmentForAccessAndAttendance() throws Exception {
+        String admin = bearer(adminToken());
+        String email = "multibranch-trainer@example.com";
+        String password = "multibranch-test-password";
+        String response = mvc.perform(post("/api/admin/staff").header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"firstName":"Alex","lastName":"Mora","email":"%s","password":"%s",
+                                 "role":"TRAINER","branchIds":[2,1,2]}
+                                """.formatted(email, password)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.branchIds[0]").value(1))
+                .andExpect(jsonPath("$.branchIds[1]").value(2))
+                .andExpect(jsonPath("$.branchIds", hasSize(2)))
+                .andReturn().getResponse().getContentAsString();
+        int staffId = JsonPath.read(response, "$.id");
+        String staffPath = "/api/admin/staff/" + staffId;
+        String trainer = bearer(login(email, password));
+        String checkIn = "/api/attendance/check-in";
+
+        mvc.perform(get("/api/profile").header(HttpHeaders.AUTHORIZATION, trainer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.branchIds", hasSize(2)));
+        for (int clientId : List.of(5, 7)) {
+            mvc.perform(get("/api/clients/" + clientId).header(HttpHeaders.AUTHORIZATION, trainer))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(post(checkIn).header(HttpHeaders.AUTHORIZATION, trainer))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(checkIn).param("branchId", "2").header(HttpHeaders.AUTHORIZATION, trainer))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.branchId").value(2));
+
+        String onlyFirstBranch = """
+                {"branchIds":[1],"enabled":true}
+                """;
+        mvc.perform(put(staffPath).header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(onlyFirstBranch))
+                .andExpect(status().isConflict());
+        clock.set("2026-12-09T16:00:00Z");
+        mvc.perform(post("/api/attendance/check-out").header(HttpHeaders.AUTHORIZATION, trainer))
+                .andExpect(status().isOk());
+        mvc.perform(put(staffPath).header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"branchIds":[],"enabled":true}
+                                """))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(staffPath).header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(onlyFirstBranch))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.branchIds", hasSize(1)));
+        mvc.perform(get("/api/clients/7").header(HttpHeaders.AUTHORIZATION, trainer))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(checkIn).param("branchId", "2").header(HttpHeaders.AUTHORIZATION, trainer))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void isolatesPersonalRoutineDaysAndRetainsReadAccessWhenOverdue() throws Exception {
         clock.set("2026-12-05T15:00:00Z");
         String client = register("personal-routine@example.com", 1);

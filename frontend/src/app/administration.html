@@ -9,16 +9,11 @@
   @if (loadOperation.busy()) {
     <p role="status">Cargando el panel…</p>
   }
-  @if (loadOperation.error()) {
-    <p class="feedback error" role="alert">{{ loadOperation.error() }}</p>
+  <app-operation-feedback [operation]="loadOperation" />
+  @if (!loadOperation.busy() && !profile()) {
     <button class="action secondary" (click)="load()">Reintentar</button>
   }
-  @if (operation.error()) {
-    <p class="feedback error sticky-feedback" role="alert">{{ operation.error() }}</p>
-  }
-  @if (operation.notice()) {
-    <p class="feedback success sticky-feedback" role="status">{{ operation.notice() }}</p>
-  }
+  <app-operation-feedback class="sticky-feedback" [operation]="operation" />
 
   @if (profile()) {
     <nav class="module-nav" aria-label="Módulos de administración">
@@ -67,8 +62,13 @@
             @if (billingOperation.busy()) {
               <p role="status">Cargando membresía…</p>
             }
-            @if (billingOperation.error()) {
-              <p class="feedback error" role="alert">{{ billingOperation.error() }}</p>
+            <app-operation-feedback [operation]="billingOperation" />
+            @if (
+              selectedClient() &&
+              !details() &&
+              !billingOperation.busy() &&
+              billingOperation.failed()
+            ) {
               <button class="action secondary" (click)="loadDetails()">Reintentar</button>
             }
             @if (details(); as item) {
@@ -233,9 +233,7 @@
             @if (billingOperation.busy()) {
               <p role="status">Consultando acceso…</p>
             }
-            @if (billingOperation.error()) {
-              <p role="alert">{{ billingOperation.error() }}</p>
-            }
+            <app-operation-feedback [operation]="billingOperation" />
             @if (details(); as item) {
               <label class="check">
                 <input
@@ -283,9 +281,7 @@
             @if (reportOperation.busy()) {
               <p role="status">Calculando métricas…</p>
             }
-            @if (reportOperation.error()) {
-              <p role="alert">{{ reportOperation.error() }}</p>
-            }
+            <app-operation-feedback [operation]="reportOperation" />
             @if (report()) {
               <div class="metrics">
                 <section>
@@ -527,53 +523,53 @@
                       <option value="NUTRITIONIST">Nutricionista</option>
                     </select>
                   </label>
-                  <label
-                    >Sede
-                    <select name="branchId" required>
-                      <option value="">Selecciona una sede</option>
-                      @for (branch of branches(); track branch.id) {
-                        <option [value]="branch.id">{{ branch.name }}</option>
-                      }
-                    </select>
-                  </label>
                 </div>
+                <ng-container
+                  [ngTemplateOutlet]="staffBranches"
+                  [ngTemplateOutletContext]="{ $implicit: [] }"
+                />
                 <button class="action" type="submit">Registrar personal</button>
               </fieldset>
             </form>
           </section>
-          <section class="card" aria-labelledby="staff-title">
+          <section class="card wide" aria-labelledby="staff-title">
             <h2 id="staff-title">Cuentas del personal</h2>
-            @for (person of staff(); track person.id) {
-              <form class="edit-row" (submit)="saveStaff($event, person.id)">
-                <fieldset [disabled]="operation.busy()">
-                  <h3>{{ person.firstName }} {{ person.lastName }}</h3>
-                  <p>
-                    {{ person.role === 'TRAINER' ? 'Entrenamiento' : 'Nutrición' }} ·
-                    {{ person.email }}
-                  </p>
-                  <label
-                    >Sede
-                    <select name="branchId" required>
-                      <option value="">Selecciona una sede</option>
-                      @for (branch of branches(); track branch.id) {
-                        <option [value]="branch.id" [selected]="person.branchId === branch.id">
-                          {{ branch.name }}
-                        </option>
-                      }
-                    </select>
-                  </label>
-                  <label class="check"
-                    ><input name="enabled" type="checkbox" [checked]="person.enabled" /> Cuenta
-                    activa</label
-                  >
-                  <button type="submit" class="action secondary">
-                    Guardar asignación y acceso
-                  </button>
-                </fieldset>
-              </form>
-            } @empty {
-              <p>Sin cuentas del personal.</p>
-            }
+            <div class="management-grid">
+              @for (person of staff(); track person.id) {
+                <form class="management-card" (submit)="saveStaff($event, person.id)">
+                  <fieldset class="staff-fields" [disabled]="operation.busy()">
+                    <div class="record-heading">
+                      <h3>{{ person.firstName }} {{ person.lastName }}</h3>
+                      <p>
+                        <strong>{{
+                          person.role === 'TRAINER' ? 'Entrenador' : 'Nutricionista'
+                        }}</strong>
+                      </p>
+                      <p>{{ person.email }}</p>
+                    </div>
+                    <div class="assigned-branches">
+                      <strong>Sedes asignadas</strong>
+                      <ul class="branch-tags">
+                        @for (id of person.branchIds; track id) {
+                          <li>{{ branchLabel(id) }}</li>
+                        }
+                      </ul>
+                    </div>
+                    <ng-container
+                      [ngTemplateOutlet]="staffBranches"
+                      [ngTemplateOutletContext]="{ $implicit: person.branchIds }"
+                    />
+                    <label class="check">
+                      <input name="enabled" type="checkbox" [checked]="person.enabled" />
+                      Cuenta activa
+                    </label>
+                    <button type="submit" class="action secondary">Guardar cambios</button>
+                  </fieldset>
+                </form>
+              } @empty {
+                <p>Sin cuentas del personal.</p>
+              }
+            </div>
           </section>
           <section class="card" aria-labelledby="staff-audit-title">
             <h2 id="staff-audit-title">Asistencia del personal</h2>
@@ -599,9 +595,7 @@
             @if (attendanceOperation.busy()) {
               <p role="status">Consultando turnos…</p>
             }
-            @if (attendanceOperation.error()) {
-              <p class="feedback error" role="alert">{{ attendanceOperation.error() }}</p>
-            }
+            <app-operation-feedback [operation]="attendanceOperation" />
             @if (attendance(); as report) {
               <ul class="record-list">
                 @for (shift of report.shifts; track shift.id) {
@@ -627,29 +621,40 @@
       }
     </div>
   }
-  <details class="service-check">
-    <summary>Estado del servicio</summary>
-    <button class="action secondary small" [disabled]="serviceCheck.busy()" (click)="checkStatus()">
-      Comprobar servicio
-    </button>
-    @if (serviceCheck.notice()) {
-      <p role="status">{{ serviceCheck.notice() }}</p>
-    }
-    @if (serviceCheck.error()) {
-      <p role="alert">{{ serviceCheck.error() }}</p>
-    }
-  </details>
 </section>
+
+<ng-template #staffBranches let-assigned>
+  <fieldset class="branch-picker">
+    <legend>Sedes de trabajo</legend>
+    <div class="branch-options">
+      @for (branch of branches(); track branch.id) {
+        <label class="check">
+          <input
+            type="checkbox"
+            name="branchIds"
+            [value]="branch.id"
+            [checked]="assigned.includes(branch.id)"
+          />
+          {{ branch.name }}
+        </label>
+      } @empty {
+        <p>Registra una sede para asignarla al personal.</p>
+      }
+    </div>
+  </fieldset>
+</ng-template>
 
 <ng-template #branchManagement>
   <section class="card wide" aria-labelledby="branches-title">
     <h2 id="branches-title">Sedes, horarios y cierres</h2>
-    <ul class="record-list">
+    <ul class="management-grid branch-grid">
       @for (branch of branches(); track branch.id) {
-        <li>
-          <strong>{{ branch.name }}</strong>
-          <p>
-            {{ branch.address }} ·
+        <li class="management-card">
+          <div class="record-heading">
+            <h3>{{ branch.name }}</h3>
+            <p>{{ branch.address }}</p>
+          </div>
+          <p class="branch-tag" [class.closed]="branch.exceptionallyClosed">
             {{ branch.exceptionallyClosed ? 'Cierre excepcional' : 'Horario habitual' }}
           </p>
           <div class="actions">
@@ -657,7 +662,7 @@
               type="button"
               class="action secondary small"
               [disabled]="operation.busy()"
-              (click)="editBranch(branch)"
+              (click)="operation.clear(); editBranch(branch)"
             >
               Editar
             </button>
@@ -683,7 +688,7 @@
       type="button"
       class="action secondary"
       [disabled]="operation.busy() || branchEditor() === 'new'"
-      (click)="editBranch('new')"
+      (click)="operation.clear(); editBranch('new')"
     >
       Agregar sede
     </button>
@@ -790,7 +795,11 @@
             </button>
             <div class="actions">
               <button type="submit" class="action">Guardar sede</button>
-              <button type="button" class="action secondary" (click)="editBranch(null)">
+              <button
+                type="button"
+                class="action secondary"
+                (click)="operation.clear(); editBranch(null)"
+              >
                 Cancelar
               </button>
               @if (branch) {

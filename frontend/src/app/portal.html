@@ -8,31 +8,15 @@
   @if (loadOperation.busy() && !profile()) {
     <p role="status">Cargando tu portal…</p>
   }
-  @if (loadOperation.error()) {
-    <p class="feedback error" role="alert">{{ loadOperation.error() }}</p>
+  <app-operation-feedback [operation]="loadOperation" />
+  @if (!loadOperation.busy() && !profile()) {
     <button class="action secondary" (click)="load()">Reintentar</button>
   }
-  @if (saveOperation.error()) {
-    <p class="feedback error sticky-feedback" role="alert">{{ saveOperation.error() }}</p>
-  }
-  @if (saveOperation.notice()) {
-    <p class="feedback success sticky-feedback" role="status">{{ saveOperation.notice() }}</p>
-  }
+  <app-operation-feedback class="sticky-feedback" [operation]="saveOperation" />
 
   @if (profile(); as client) {
     @if (billing(); as membership) {
-      @if (accountRestricted()) {
-        <p class="membership-alert" role="status">
-          @if (overdue()) {
-            <strong>Tu membresía tiene un pago pendiente.</strong>
-            Regulariza tu pago para volver a reservar cupos y editar tu rutina personal. Tu ficha y
-            tu estado de cuenta siguen disponibles para consulta.
-          } @else {
-            <strong>Tu cuenta tiene restricciones.</strong> Contacta a administración para revisar
-            tu membresía.
-          }
-        </p>
-      }
+      <app-operation-feedback [operation]="membershipFeedback" />
 
       <nav class="portal-navigation" aria-label="Secciones de mi cuenta">
         @for (view of views; track view.id) {
@@ -147,8 +131,8 @@
           @if (slotsOperation.busy()) {
             <p role="status">Cargando horarios…</p>
           }
-          @if (slotsOperation.error()) {
-            <p class="feedback error" role="alert">{{ slotsOperation.error() }}</p>
+          <app-operation-feedback [operation]="slotsOperation" />
+          @if (slotsOperation.failed()) {
             <button class="action secondary" (click)="loadSlots()">Reintentar horarios</button>
           }
         </section>
@@ -234,7 +218,7 @@
               type="button"
               [class.secondary]="routineTab() !== 'assigned'"
               [attr.aria-pressed]="routineTab() === 'assigned'"
-              (click)="routineTab.set('assigned')"
+              (click)="clearFeedback(); routineTab.set('assigned')"
             >
               Rutina asignada
             </button>
@@ -243,7 +227,7 @@
               type="button"
               [class.secondary]="routineTab() !== 'personal'"
               [attr.aria-pressed]="routineTab() === 'personal'"
-              (click)="routineTab.set('personal')"
+              (click)="clearFeedback(); routineTab.set('personal')"
             >
               Rutina personal
             </button>

@@ -7,6 +7,7 @@ import java.util.Map;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -85,7 +86,7 @@ class AdministrationController {
         landing.saveEntries(entries);
     }
 
-    record StaffUpdate(@NotNull @Positive Long branchId, @NotNull Boolean enabled) {}
+    record StaffUpdate(@NotEmpty List<@NotNull @Positive Long> branchIds, @NotNull Boolean enabled) {}
 
     record PackageUpdate(@NotBlank @Size(max = 100) String name,
                          @NotBlank @Size(max = 500) String description,

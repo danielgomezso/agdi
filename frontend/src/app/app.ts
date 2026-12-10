@@ -1,11 +1,19 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet, isActive } from '@angular/router';
-import { GymApi } from './core/gym-api';
+import { OperationFeedback } from './core/operation-feedback';
+import { Component, computed, DestroyRef, inject } from '@angular/core';
+import {
+  NavigationStart,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+  isActive,
+} from '@angular/router';
+import { GymApi, Operation } from './core/gym-api';
 import { roleLabels } from './core/labels';
 import { homeFor, SessionStore } from './core/session';
 
 @Component({
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [OperationFeedback, RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-root',
   host: {
     '[style.--vida-green]': 'vidaTheme().accent',
@@ -33,22 +41,25 @@ export class App {
     const role = this.role();
     return role ? homeFor(role) : '/login';
   });
-  protected readonly notice = signal('');
+  protected readonly feedback = new Operation();
 
   constructor() {
     this.api.initializeDemo();
+    const navigation = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) this.feedback.clear();
+    });
+    inject(DestroyRef).onDestroy(() => navigation.unsubscribe());
   }
 
   protected signOut(): void {
-    this.notice.set('');
     this.sessions.clear();
     void this.router.navigate(['/login']);
   }
 
-  protected resetDemo(): void {
+  protected async resetDemo(): Promise<void> {
     this.api.resetDemo();
     this.sessions.clear();
-    void this.router.navigate([this.onLanding() ? '/login' : '/']);
-    this.notice.set('Datos de demostración reiniciados.');
+    await this.router.navigate([this.onLanding() ? '/login' : '/']);
+    this.feedback.showNotice('Datos de demostración reiniciados.');
   }
 }

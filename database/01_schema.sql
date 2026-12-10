@@ -30,6 +30,12 @@ CREATE TABLE users (
     FOREIGN KEY (branch_id) REFERENCES branches (id)
 );
 
+CREATE TABLE staff_branches (
+    user_id BIGINT NOT NULL REFERENCES users (id),
+    branch_id BIGINT NOT NULL REFERENCES branches (id),
+    PRIMARY KEY (user_id, branch_id)
+);
+
 CREATE TABLE branch_schedules (
     id BIGINT PRIMARY KEY,
     branch_id BIGINT NOT NULL,

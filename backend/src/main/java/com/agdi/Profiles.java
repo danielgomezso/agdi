@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
-import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,10 +34,10 @@ class Profiles {
         if (actor.role() == Role.ADMIN) {
             return clients.findAll().stream().map(client -> view(account(client.userId), client)).toList();
         }
-        if (actor.branchId() == null) {
+        if (actor.branchIds().isEmpty()) {
             return List.of();
         }
-        return accounts.findByBranchIdAndRole_CodeOrderById(actor.branchId(), Role.CLIENT)
+        return accounts.findByBranchIdInAndRole_CodeOrderById(actor.branchIds(), Role.CLIENT)
                 .stream().map(this::view).toList();
     }
 
@@ -70,7 +69,7 @@ class Profiles {
         boolean allowed = switch (actor.role()) {
             case ADMIN -> true;
             case CLIENT -> actor.id().equals(id);
-            case TRAINER, NUTRITIONIST -> actor.branchId() != null && Objects.equals(actor.branchId(), account.branchId);
+            case TRAINER, NUTRITIONIST -> account.branchId != null && actor.branchIds().contains(account.branchId);
         };
         if (account.role.code != Role.CLIENT || !allowed) {
             throw ApiErrors.notFound("Client");
@@ -95,6 +94,6 @@ class Profiles {
         LocalDate birthDate = client == null ? null : client.birthDate;
         Integer age = birthDate == null ? null : Period.between(birthDate, LocalDate.now(clock)).getYears();
         return new ProfileDtos.Profile(account.id, account.firstName, account.lastName, account.email,
-                account.role.code, account.branchId, birthDate, age, client == null ? null : client.joinedOn);
+                account.role.code, account.branchId, account.staffBranchIds(), birthDate, age, client == null ? null : client.joinedOn);
     }
 }

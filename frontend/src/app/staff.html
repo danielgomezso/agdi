@@ -3,21 +3,17 @@
     <h1>{{ trainer ? 'Entrenamiento' : 'Nutrición' }}</h1>
     @if (profile(); as staff) {
       <p>{{ staff.firstName }} {{ staff.lastName }} · Vida Fitness</p>
+      <p><strong>Sedes asignadas:</strong> {{ assignedBranchNames(staff.branchIds) }}</p>
     }
   </div>
   @if (loadOperation.busy()) {
     <p role="status">Cargando tu equipo…</p>
   }
-  @if (loadOperation.error()) {
-    <p class="feedback error" role="alert">{{ loadOperation.error() }}</p>
+  <app-operation-feedback [operation]="loadOperation" />
+  @if (!loadOperation.busy() && !profile()) {
     <button class="action secondary" (click)="load()">Reintentar</button>
   }
-  @if (operation.error()) {
-    <p class="feedback error sticky-feedback" role="alert">{{ operation.error() }}</p>
-  }
-  @if (operation.notice()) {
-    <p class="feedback success sticky-feedback" role="status">{{ operation.notice() }}</p>
-  }
+  <app-operation-feedback class="sticky-feedback" [operation]="operation" />
   <section class="card staff-attendance" aria-labelledby="staff-attendance-title">
     <div>
       <h2 id="staff-attendance-title">Asistencia del personal</h2>
@@ -27,15 +23,8 @@
         @if (latest.checkedOutAt; as checkout) {
           <p>Salida · {{ shiftTime(checkout, latest.branchId) }}</p>
         }
-      } @else if (profile(); as staff) {
-        <p>{{ branchName(staff.branchId) }}</p>
       }
-      @if (attendanceOperation.error()) {
-        <p class="feedback error" role="alert">{{ attendanceOperation.error() }}</p>
-      }
-      @if (attendanceOperation.notice()) {
-        <p class="feedback success" role="status">{{ attendanceOperation.notice() }}</p>
-      }
+      <app-operation-feedback [operation]="attendanceOperation" />
     </div>
     <div class="actions">
       @if (attendanceOperation.busy()) {
@@ -45,7 +34,20 @@
           Consultar asistencia
         </button>
       } @else {
-        <button class="action" type="button" (click)="markAttendance()">
+        @if (!shiftOpen() && (profile()?.branchIds?.length ?? 0) > 1) {
+          <label>
+            Sede para el turno
+            <select
+              [value]="attendanceBranch()"
+              (change)="attendanceBranch.set(+$any($event.target).value)"
+            >
+              @for (id of profile()?.branchIds ?? []; track id) {
+                <option [value]="id">{{ branchName(id) }}</option>
+              }
+            </select>
+          </label>
+        }
+        <button class="action" type="button" [disabled]="!profile()" (click)="markAttendance()">
           {{ shiftOpen() ? 'Marcar salida' : 'Marcar entrada' }}
         </button>
       }
@@ -106,7 +108,7 @@
   @if (profile()) {
     <section class="card staff-roster" aria-labelledby="staff-clients-title">
       <h2 id="staff-clients-title">
-        {{ trainer ? 'Clientes de tu sede' : 'Clientes con nutrición habilitada' }}
+        {{ trainer ? 'Clientes de tus sedes' : 'Clientes con nutrición habilitada' }}
       </h2>
       <ul class="staff-clients">
         @for (item of clients(); track item.id) {
@@ -137,8 +139,8 @@
           <li>
             {{
               trainer
-                ? 'Tu sede aún no tiene clientes registrados.'
-                : 'Tu sede aún no tiene clientes con nutrición habilitada.'
+                ? 'Tus sedes aún no tienen clientes registrados.'
+                : 'Tus sedes aún no tienen clientes con nutrición habilitada.'
             }}
           </li>
         }
@@ -148,8 +150,8 @@
   @if (clientOperation.busy()) {
     <p role="status">Cargando ficha de cliente…</p>
   }
-  @if (clientOperation.error()) {
-    <p class="feedback error" role="alert">{{ clientOperation.error() }}</p>
+  <app-operation-feedback [operation]="clientOperation" />
+  @if (selected() && !details() && !clientOperation.busy()) {
     <button class="action secondary" (click)="loadClient()">Reintentar ficha</button>
   }
   @if (details(); as item) {
@@ -168,7 +170,7 @@
               class="action secondary"
               type="button"
               [disabled]="operation.busy()"
-              (click)="showExerciseForm.set(!showExerciseForm())"
+              (click)="clearFeedback(); showExerciseForm.set(!showExerciseForm())"
               [attr.aria-expanded]="showExerciseForm()"
             >
               {{ showExerciseForm() ? 'Cerrar catálogo' : 'Crear ejercicio en el catálogo' }}
@@ -228,7 +230,7 @@
                       class="action small secondary"
                       type="button"
                       [attr.aria-pressed]="activeDay() === dayIndex + 1"
-                      (click)="activeDay.set(dayIndex + 1)"
+                      (click)="clearFeedback(); activeDay.set(dayIndex + 1)"
                     >
                       {{ day }}
                     </button>
@@ -316,7 +318,9 @@
                   <button
                     class="action secondary"
                     type="button"
-                    (click)="showRoutineForm.set(false); showExerciseForm.set(false)"
+                    (click)="
+                      clearFeedback(); showRoutineForm.set(false); showExerciseForm.set(false)
+                    "
                   >
                     Cancelar edición
                   </button>
@@ -436,7 +440,7 @@
                   <button
                     class="action secondary"
                     type="button"
-                    (click)="showNutritionForm.set(false)"
+                    (click)="clearFeedback(); showNutritionForm.set(false)"
                   >
                     Cancelar edición
                   </button>

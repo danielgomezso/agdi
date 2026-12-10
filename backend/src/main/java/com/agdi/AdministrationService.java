@@ -22,7 +22,7 @@ class AdministrationService {
 
     private final AccountRepository accounts;
     private final ClientProfileRepository clients;
-    private final BranchRepository branches;
+    private final AuthService auth;
     private final MembershipPackageRepository packages;
     private final StaffAttendanceRepository attendance;
     private final SubscriptionPaymentRepository payments;
@@ -30,13 +30,13 @@ class AdministrationService {
     private final BillingService billing;
     private final Clock clock;
 
-    AdministrationService(AccountRepository accounts, ClientProfileRepository clients, BranchRepository branches,
+    AdministrationService(AccountRepository accounts, ClientProfileRepository clients, AuthService auth,
                           MembershipPackageRepository packages, StaffAttendanceRepository attendance,
                           SubscriptionPaymentRepository payments, SlotReservationRepository reservations,
                           BillingService billing, Clock clock) {
         this.accounts = accounts;
         this.clients = clients;
-        this.branches = branches;
+        this.auth = auth;
         this.packages = packages;
         this.attendance = attendance;
         this.payments = payments;
@@ -85,12 +85,16 @@ class AdministrationService {
     Staff updateStaff(Long id, AdministrationController.StaffUpdate input) {
         Account account = accounts.lockById(id).filter(item -> STAFF_ROLES.contains(item.role.code))
                 .orElseThrow(() -> ApiErrors.notFound("Staff member"));
-        boolean changed = !input.branchId().equals(account.branchId) || !input.enabled();
-        if (changed && attendance.findByStaffIdAndCheckedOutAtIsNull(id).isPresent()) {
+        List<Long> branchIds = input.branchIds().stream().distinct().sorted().toList();
+        boolean changed = !branchIds.equals(account.staffBranchIds());
+        if ((changed || !input.enabled()) && attendance.findByStaffIdAndCheckedOutAtIsNull(id).isPresent()) {
             throw ApiErrors.conflict("Close the open shift before changing the assignment or disabling the account");
         }
-        branches.lockById(input.branchId()).orElseThrow(() -> ApiErrors.notFound("Branch"));
-        account.branchId = input.branchId();
+        if (changed) {
+            List<Branch> assignedBranches = auth.assignedBranches(branchIds);
+            account.staffBranches.clear();
+            account.staffBranches.addAll(assignedBranches);
+        }
         account.enabled = input.enabled();
         return Staff.of(account);
     }
@@ -112,10 +116,10 @@ class AdministrationService {
 
     record Report(List<Membership> memberships, Map<String, BigDecimal> income, List<OccupiedSlot> occupied) {}
 
-    record Staff(Long id, String firstName, String lastName, String email, Role role, Long branchId, boolean enabled) {
+    record Staff(Long id, String firstName, String lastName, String email, Role role, List<Long> branchIds, boolean enabled) {
         static Staff of(Account account) {
             return new Staff(account.id, account.firstName, account.lastName, account.email, account.role.code,
-                    account.branchId, account.enabled);
+                    account.staffBranchIds(), account.enabled);
         }
     }
 }

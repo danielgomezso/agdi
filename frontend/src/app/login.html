@@ -37,8 +37,8 @@
         </form>
       } @else if (catalogLoad.busy()) {
         <p role="status">Cargando sedes y planes…</p>
-      } @else if (catalogLoad.error()) {
-        <p class="feedback error" role="alert">{{ catalogLoad.error() }}</p>
+      } @else if (!catalogLoad.busy()) {
+        <app-operation-feedback [operation]="catalogLoad" />
         <button class="action secondary" type="button" (click)="showRegistration(true)">
           Reintentar
         </button>
@@ -65,9 +65,7 @@
       </form>
     }
 
-    @if (operation.error()) {
-      <p class="feedback error" role="alert">{{ operation.error() }}</p>
-    }
+    <app-operation-feedback [operation]="operation" />
     @if (operation.busy()) {
       <p role="status">Iniciando sesión…</p>
     }

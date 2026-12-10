@@ -1,3 +1,4 @@
+import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { addDays, branchTimestamp, isoWeekday, today } from './core/dates';
@@ -80,7 +81,7 @@ function timeMinutes(value: string): number {
 }
 
 @Component({
-  imports: [NgTemplateOutlet, RegistrationFields],
+  imports: [OperationFeedback, NgTemplateOutlet, RegistrationFields],
   host: { class: 'brand-page agdi-page' },
   templateUrl: './administration.html',
   styleUrl: './administration.scss',
@@ -169,7 +170,6 @@ export class Administration {
   protected readonly loadOperation = new Operation();
   protected readonly billingOperation = new Operation();
   protected readonly operation = new Operation();
-  protected readonly serviceCheck = new Operation();
   protected readonly attendanceOperation = new Operation();
   protected readonly attendance = signal<StaffAttendanceReport | null>(null);
   protected readonly attendanceMonth = today().slice(0, 7);
@@ -259,7 +259,14 @@ export class Administration {
   }
 
   protected openModule(id: (typeof modules)[number]['id']): void {
-    this.activeModule.set(id);
+    if (id !== this.activeModule()) {
+      this.operation.clear();
+      this.billingOperation.clear();
+      this.reportOperation.clear();
+      this.attendanceOperation.clear();
+      this.loadOperation.clear();
+      this.activeModule.set(id);
+    }
     if (id === 'reports') this.loadReport();
   }
 
@@ -267,6 +274,10 @@ export class Administration {
     this.overdueOnly.set(value);
     if (!this.visibleClients().some((item) => item.id === this.selectedClient()))
       this.selectClient('0');
+  }
+
+  protected branchLabel(id: number): string {
+    return this.branches().find((branch) => branch.id === id)?.name ?? `Sede ${id}`;
   }
 
   protected clientBranch(): string {
@@ -304,7 +315,7 @@ export class Administration {
     void this.operation.run(async () => {
       const flag = await this.api.globalNutrition(enabled);
       this.globalNutrition.set(flag.enabled);
-      this.operation.notice.set('Disponibilidad global de nutrición actualizada.');
+      this.operation.showNotice('Disponibilidad global de nutrición actualizada.');
       await this.loadDetails();
     });
   }
@@ -339,7 +350,7 @@ export class Administration {
       }
       await this.api.saveLanding(entries);
       this.landingEntries.update((current) => ({ ...current, ...entries }));
-      this.operation.notice.set('Contenido publicado en la landing.');
+      this.operation.showNotice('Contenido publicado en la landing.');
     });
   }
 
@@ -366,7 +377,7 @@ export class Administration {
       const team = rows.map((row) => row.join('|')).join(';');
       if (team.length > 2000) throw new Error('Las fichas del equipo superan los 2000 caracteres.');
       await this.api.saveLanding({ team });
-      this.operation.notice.set('Fichas del equipo publicadas.');
+      this.operation.showNotice('Fichas del equipo publicadas.');
     });
   }
 
@@ -380,7 +391,7 @@ export class Administration {
         price: Number(data.get('price')),
       });
       this.packages.update((items) => items.map((item) => (item.id === id ? plan : item)));
-      this.operation.notice.set('Paquete actualizado.');
+      this.operation.showNotice('Paquete actualizado.');
     });
   }
 
@@ -433,7 +444,7 @@ export class Administration {
         id ? items.map((item) => (item.id === id ? branch : item)) : [...items, branch],
       );
       this.editBranch(null);
-      this.operation.notice.set('Sede guardada.');
+      this.operation.showNotice('Sede guardada.');
     });
   }
 
@@ -444,8 +455,14 @@ export class Administration {
       this.branches.update((items) => items.filter((item) => item.id !== branch.id));
       if (this.reportBranch() === branch.id) this.reportBranch.set(0);
       this.editBranch(null);
-      this.operation.notice.set('Sede eliminada.');
+      this.operation.showNotice('Sede eliminada.');
     });
+  }
+
+  private selectedStaffBranches(data: FormData): number[] {
+    const branchIds = data.getAll('branchIds').map(Number);
+    if (!branchIds.length) throw new Error('Selecciona al menos una sede.');
+    return branchIds;
   }
 
   protected saveStaff(event: SubmitEvent, id: number): void {
@@ -453,11 +470,11 @@ export class Administration {
     void this.operation.run(async () => {
       const staff = await this.api.updateStaff(
         id,
-        Number(data.get('branchId')),
+        this.selectedStaffBranches(data),
         data.has('enabled'),
       );
       this.staff.update((items) => items.map((item) => (item.id === id ? staff : item)));
-      this.operation.notice.set('Cuenta y asignación actualizadas.');
+      this.operation.showNotice('Cuenta y asignación actualizadas.');
     });
   }
 
@@ -491,6 +508,8 @@ export class Administration {
   }
 
   protected selectClient(value: string): void {
+    this.operation.clear();
+    this.billingOperation.clear();
     this.selectedClient.set(Number(value));
     void this.loadDetails();
   }
@@ -513,7 +532,7 @@ export class Administration {
     void this.operation.run(async () => {
       const id = this.selectedClient();
       await this.api.recordPayment(id, data.get('method') as PaymentMethod);
-      this.operation.notice.set('Pago registrado.');
+      this.operation.showNotice('Pago registrado.');
       this.memberships.update((items) =>
         items.map((item) => (item.clientId === id ? { ...item, status: 'ACTIVE' } : item)),
       );
@@ -526,7 +545,7 @@ export class Administration {
     void this.operation.run(async () => {
       const billing = await this.api.setOverride(this.selectedClient(), mode);
       this.details.update((details) => details && { ...details, billing });
-      this.operation.notice.set('Restricciones actualizadas.');
+      this.operation.showNotice('Restricciones actualizadas.');
     });
   }
 
@@ -534,7 +553,7 @@ export class Administration {
     void this.operation.run(async () => {
       const nutrition = await this.api.setNutrition(this.selectedClient(), enabled);
       this.details.update((details) => details && { ...details, nutrition });
-      this.operation.notice.set('Acceso a nutrición actualizado.');
+      this.operation.showNotice('Acceso a nutrición actualizado.');
     });
   }
 
@@ -542,7 +561,7 @@ export class Administration {
     void this.operation.run(async () => {
       const request = await this.api.reviewChange(id, approved);
       this.requests.update((items) => items.map((item) => (item.id === id ? request : item)));
-      this.operation.notice.set(approved ? 'Solicitud aprobada.' : 'Solicitud rechazada.');
+      this.operation.showNotice(approved ? 'Solicitud aprobada.' : 'Solicitud rechazada.');
       if (approved) {
         const [clients, memberships] = await Promise.all([
           this.api.clients(),
@@ -561,7 +580,7 @@ export class Administration {
       this.branches.update((items) =>
         items.map((item) => (item.id === changed.id ? changed : item)),
       );
-      this.operation.notice.set(
+      this.operation.showNotice(
         changed.exceptionallyClosed
           ? 'Cierre excepcional aplicado.'
           : 'Horario habitual restablecido.',
@@ -577,7 +596,7 @@ export class Administration {
       this.clients.update((clients) => [...clients, client]);
       this.memberships.set(await this.api.memberships());
       form.reset();
-      this.operation.notice.set('Cliente registrado.');
+      this.operation.showNotice('Cliente registrado.');
     });
   }
 
@@ -589,26 +608,17 @@ export class Administration {
       const login = credentials(data);
       if (!login.password.trim() || login.password.length < 12)
         throw new Error('Usa al menos 12 caracteres para la contraseña.');
-      await this.api.createStaff({
+      const role = data.get('role') as StaffRole;
+      const staff = await this.api.createStaff({
         firstName,
         lastName,
         ...login,
-        role: data.get('role') as StaffRole,
-        branchId: Number(data.get('branchId')),
+        role,
+        branchIds: this.selectedStaffBranches(data),
       });
-      this.staff.set(await this.api.staff());
+      this.staff.update((items) => [...items, { ...staff, role, enabled: true }]);
       form.reset();
-      this.operation.notice.set('Cuenta del personal creada.');
-    });
-  }
-
-  protected checkStatus(): void {
-    void this.serviceCheck.run(async () => {
-      const { available } = await this.api.status();
-      if (!available) throw new Error('El servicio no está disponible.');
-      this.serviceCheck.notice.set(
-        this.api.useMock ? 'Demo disponible.' : 'API y base de datos disponibles.',
-      );
+      this.operation.showNotice('Cuenta del personal creada.');
     });
   }
 }

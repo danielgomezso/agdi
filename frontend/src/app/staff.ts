@@ -1,3 +1,4 @@
+import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, inject, signal } from '@angular/core';
 import { branchTimestamp, today } from './core/dates';
 import { formData, readText } from './core/form-data';
@@ -19,6 +20,7 @@ import {
 import { SessionStore } from './core/session';
 
 @Component({
+  imports: [OperationFeedback],
   host: { class: 'brand-page agdi-page' },
   styleUrl: './staff.scss',
   templateUrl: './staff.html',
@@ -30,6 +32,7 @@ export class Staff {
   protected readonly clients = signal<StaffClient[]>([]);
   protected readonly branches = signal<Branch[]>([]);
   protected readonly shift = signal<StaffShift | null>(null);
+  protected readonly attendanceBranch = signal(0);
   protected readonly attendanceReady = signal(false);
   protected readonly attendanceOperation = new Operation();
   protected readonly shiftOpen = computed(() =>
@@ -79,6 +82,7 @@ export class Staff {
         this.trainer ? this.api.exercises() : Promise.resolve([]),
         this.trainer ? this.api.trainingRules() : Promise.resolve([]),
       ]);
+      this.attendanceBranch.set(profile.branchIds[0] ?? 0);
       this.profile.set(profile);
       this.clients.set(clients);
       this.branches.set(branches);
@@ -92,6 +96,10 @@ export class Staff {
       this.branches().find((branch) => branch.id === id)?.name ??
       (id ? `Sede ${id}` : 'Sin sede asignada')
     );
+  }
+
+  protected assignedBranchNames(ids: number[]): string {
+    return ids.map((id) => this.branchName(id)).join(', ') || 'Sin sedes asignadas';
   }
 
   protected shiftTime(instant: string, branchId: number): string {
@@ -110,9 +118,11 @@ export class Staff {
     const checkingOut = this.shiftOpen();
     void this.attendanceOperation.run(async () => {
       this.attendanceReady.set(false);
-      this.shift.set(await this.api.markStaffShift(checkingOut));
+      this.shift.set(
+        await this.api.markStaffShift(checkingOut, this.attendanceBranch() || undefined),
+      );
       this.attendanceReady.set(true);
-      this.attendanceOperation.notice.set(
+      this.attendanceOperation.showNotice(
         checkingOut ? 'Salida registrada.' : 'Entrada registrada.',
       );
     });
@@ -128,7 +138,7 @@ export class Staff {
         exerciseRestSeconds: this.optionalNumber(data, 'exerciseRestSeconds'),
       });
       this.rules.update((rules) => rules.map((item) => (item.code === saved.code ? saved : item)));
-      this.operation.notice.set('Regla de entrenamiento guardada.');
+      this.operation.showNotice('Regla de entrenamiento guardada.');
     });
   }
 
@@ -159,8 +169,15 @@ export class Staff {
         );
       }
       this.showExerciseForm.set(false);
-      this.operation.notice.set('Ejercicio añadido al catálogo.');
+      this.operation.showNotice('Ejercicio añadido al catálogo.');
     });
+  }
+
+  protected clearFeedback(): void {
+    this.operation.clear();
+    this.loadOperation.clear();
+    this.clientOperation.clear();
+    this.attendanceOperation.clear();
   }
 
   protected selectClient(id: number): void {
@@ -168,8 +185,7 @@ export class Staff {
     this.showRoutineForm.set(false);
     this.showExerciseForm.set(false);
     this.showNutritionForm.set(false);
-    this.operation.error.set('');
-    this.operation.notice.set('');
+    this.clearFeedback();
     void this.loadClient();
   }
 
@@ -188,6 +204,7 @@ export class Staff {
   }
 
   protected editRoutine(routine: Routine | null): void {
+    this.clearFeedback();
     this.editedRoutine.set(routine);
     this.exerciseRows.set(routine ? [...routine.exercises] : []);
     this.activeDay.set(routine?.exercises[0]?.isoDayOfWeek ?? 1);
@@ -289,11 +306,12 @@ export class Staff {
       );
       this.showRoutineForm.set(false);
       this.showExerciseForm.set(false);
-      this.operation.notice.set('Rutina guardada.');
+      this.operation.showNotice('Rutina guardada.');
     });
   }
 
   protected editPlan(plan: NutritionPlan | null): void {
+    this.clearFeedback();
     this.editedPlan.set(plan);
     this.showNutritionForm.set(true);
   }
@@ -323,7 +341,7 @@ export class Staff {
           },
       );
       this.showNutritionForm.set(false);
-      this.operation.notice.set('Plan nutricional guardado.');
+      this.operation.showNotice('Plan nutricional guardado.');
     });
   }
 
@@ -373,7 +391,7 @@ export class Staff {
             : client;
         }),
       );
-      this.operation.notice.set('Medición registrada.');
+      this.operation.showNotice('Medición registrada.');
     });
   }
 }
