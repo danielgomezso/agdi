@@ -34,11 +34,16 @@ INSERT INTO users (id, role_id, branch_id, first_name, last_name, email) VALUES
     (7, 4, 2, 'Camila', 'Méndez Castro', 'camila.mendez@example.com'),
     (8, 4, 1, 'Daniel', 'Aguilar Vega', 'daniel.aguilar@example.com');
 
-INSERT INTO client_profiles (user_id, birth_date, joined_on, membership_status) VALUES
-    (5, '1995-04-17', '2026-09-01', 'ACTIVE'),
-    (6, '1989-08-23', '2026-10-03', 'OVERDUE'),
-    (7, '1999-01-28', '2026-11-15', 'ACTIVE'),
-    (8, '1992-06-12', '2026-10-01', 'ACTIVE');
+INSERT INTO membership_packages (id, name, description, duration_days, price, currency_code, includes_nutrition) VALUES
+    (1, 'Esencial', 'Acceso al gimnasio en tu sede y orientación inicial.', 30, 22000.00, 'CRC', 0),
+    (2, 'Integral', 'Acceso a ambas sedes, rutina personalizada y seguimiento nutricional mensual.', 30, 38500.00, 'CRC', 1),
+    (3, 'Trimestre Activo', 'Tres meses de acceso a ambas sedes con evaluación inicial y rutina guiada.', 90, 59000.00, 'CRC', 0);
+
+INSERT INTO client_profiles (user_id, birth_date, joined_on, membership_status, package_id, nutrition_enabled) VALUES
+    (5, '1995-04-17', '2026-09-01', 'ACTIVE', 2, TRUE),
+    (6, '1989-08-23', '2026-10-03', 'OVERDUE', 1, FALSE),
+    (7, '1999-01-28', '2026-11-15', 'ACTIVE', 1, FALSE),
+    (8, '1992-06-12', '2026-10-01', 'ACTIVE', 3, FALSE);
 
 INSERT INTO anthropometric_history (id, client_id, recorded_by_id, measured_on, weight_kg, height_cm, body_fat_percent, muscle_mass_kg, waist_cm) VALUES
     (1, 5, 4, '2026-10-08', 68.40, 165.00, 28.50, 24.20, 77.00),
@@ -47,20 +52,15 @@ INSERT INTO anthropometric_history (id, client_id, recorded_by_id, measured_on, 
     (4, 7, 3, '2026-11-16', 61.20, 161.00, NULL, NULL, 72.00),
     (5, 7, 3, '2026-12-07', 61.40, 161.00, NULL, NULL, 71.50);
 
-INSERT INTO membership_packages (id, name, description, duration_days, price, currency_code, includes_nutrition) VALUES
-    (1, 'Esencial', 'Acceso al gimnasio en tu sede y orientación inicial.', 30, 22000.00, 'CRC', 0),
-    (2, 'Integral', 'Acceso a ambas sedes, rutina personalizada y seguimiento nutricional mensual.', 30, 38500.00, 'CRC', 1),
-    (3, 'Trimestre Activo', 'Tres meses de acceso a ambas sedes con evaluación inicial y rutina guiada.', 90, 59000.00, 'CRC', 0);
+INSERT INTO subscriptions_payments (id, client_id, package_id, starts_on, ends_on, due_on, amount_due, currency_code, payment_status, paid_on, payment_method) VALUES
+    (1, 5, 2, '2026-11-01', '2026-11-30', '2026-11-01', 38500.00, 'CRC', 'PAID', '2026-11-01', 'CARD'),
+    (2, 5, 2, '2026-12-01', '2026-12-30', '2026-12-01', 38500.00, 'CRC', 'PAID', '2026-11-30', 'CARD'),
+    (3, 6, 1, '2026-12-02', '2026-12-31', '2026-12-02', 22000.00, 'CRC', 'OVERDUE', NULL, NULL),
+    (4, 7, 1, '2026-11-15', '2026-12-14', '2026-11-15', 22000.00, 'CRC', 'PAID', '2026-11-15', 'CARD'),
+    (5, 8, 3, '2026-10-01', '2026-12-29', '2026-10-01', 59000.00, 'CRC', 'PAID', '2026-10-01', 'CARD');
 
-INSERT INTO subscriptions_payments (id, client_id, package_id, starts_on, ends_on, due_on, amount_due, currency_code, payment_status, paid_on) VALUES
-    (1, 5, 2, '2026-11-01', '2026-11-30', '2026-11-01', 38500.00, 'CRC', 'PAID', '2026-11-01'),
-    (2, 5, 2, '2026-12-01', '2026-12-30', '2026-12-01', 38500.00, 'CRC', 'PAID', '2026-11-30'),
-    (3, 6, 1, '2026-12-02', '2026-12-31', '2026-12-02', 22000.00, 'CRC', 'OVERDUE', NULL),
-    (4, 7, 1, '2026-11-15', '2026-12-14', '2026-11-15', 22000.00, 'CRC', 'PAID', '2026-11-15'),
-    (5, 8, 3, '2026-10-01', '2026-12-29', '2026-10-01', 59000.00, 'CRC', 'PAID', '2026-10-01');
-
-INSERT INTO change_requests (id, client_id, request_type, details, requested_on, status) VALUES
-    (1, 7, 'MEMBERSHIP', 'Quiero pasar al plan Integral cuando termine mi membresía actual.', '2026-12-07', 'PENDING');
+INSERT INTO change_requests (id, client_id, request_type, target_package_id, details, requested_on, status) VALUES
+    (1, 7, 'MEMBERSHIP', 2, 'Quiero pasar al plan Integral cuando termine mi membresía actual.', '2026-12-07', 'PENDING');
 
 INSERT INTO exercise_catalog (id, name, muscle_group, equipment, instructions) VALUES
     (1, 'Sentadilla con mancuerna al pecho', 'Piernas y glúteos', 'Una mancuerna',
@@ -101,13 +101,13 @@ INSERT INTO nutrition_plans (id, client_id, nutritionist_id, title, guidance, st
         '2026-12-01', '2026-12-30', 'ACTIVE');
 
 INSERT INTO slot_reservations (id, client_id, branch_id, reserved_for, starts_at, ends_at, status) VALUES
-    (1, 5, 1, '2026-12-08', '18:00:00', '19:00:00', 'ATTENDED'),
+    (1, 5, 1, '2026-12-08', '18:30:00', '19:30:00', 'ATTENDED'),
     (2, 7, 2, '2026-12-10', '17:00:00', '18:00:00', 'BOOKED');
 
 INSERT INTO staff_attendance (id, staff_id, branch_id, worked_on, checked_in_at, checked_out_at) VALUES
-    (1, 2, 1, '2026-12-08', '13:00:00', '21:00:00'),
-    (2, 3, 2, '2026-12-08', '06:00:00', '14:00:00'),
-    (3, 4, 1, '2026-12-08', '09:00:00', '17:00:00');
+    (1, 2, 1, '2026-12-08', '2026-12-08 13:00:00-06:00', '2026-12-08 21:00:00-06:00'),
+    (2, 3, 2, '2026-12-08', '2026-12-08 06:00:00-06:00', '2026-12-08 14:00:00-06:00'),
+    (3, 4, 1, '2026-12-08', '2026-12-08 09:00:00-06:00', '2026-12-08 17:00:00-06:00');
 
 INSERT INTO landing_config (config_key, config_value) VALUES
     ('gym_name', 'Vida Fitness'),
@@ -119,3 +119,5 @@ INSERT INTO landing_config (config_key, config_value) VALUES
     ('branches_button_label', 'Sedes'),
     ('portal_button_label', 'Ir al portal del cliente'),
     ('demo_notice', 'Vida Fitness es un gimnasio ficticio de la demostración de AGDI.');
+
+INSERT INTO feature_flags (flag_key, enabled) VALUES ('NUTRITION', FALSE);

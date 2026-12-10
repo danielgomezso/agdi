@@ -1,3 +1,5 @@
+CREATE SEQUENCE agdi_ids START WITH 1000 INCREMENT BY 1;
+
 CREATE TABLE roles (
     id BIGINT PRIMARY KEY,
     code VARCHAR(24) NOT NULL UNIQUE
@@ -8,7 +10,9 @@ CREATE TABLE branches (
     name VARCHAR(100) NOT NULL UNIQUE,
     address VARCHAR(240) NOT NULL,
     phone VARCHAR(30) NOT NULL,
-    time_zone VARCHAR(64) NOT NULL
+    time_zone VARCHAR(64) NOT NULL,
+    exceptionally_closed BOOLEAN DEFAULT FALSE NOT NULL,
+    slot_capacity INTEGER DEFAULT 12 NOT NULL CHECK (slot_capacity > 0)
 );
 
 CREATE TABLE users (
@@ -18,6 +22,8 @@ CREATE TABLE users (
     first_name VARCHAR(80) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(254) NOT NULL UNIQUE,
+    auth_subject UUID DEFAULT RANDOM_UUID() NOT NULL UNIQUE,
+    password_hash VARCHAR(100),
     is_enabled SMALLINT DEFAULT 1 NOT NULL CHECK (is_enabled IN (0, 1)),
     FOREIGN KEY (role_id) REFERENCES roles (id),
     FOREIGN KEY (branch_id) REFERENCES branches (id)
@@ -34,11 +40,25 @@ CREATE TABLE branch_schedules (
     CHECK (closes_at > opens_at)
 );
 
+CREATE TABLE membership_packages (
+    id BIGINT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description VARCHAR(500) NOT NULL,
+    duration_days INTEGER NOT NULL CHECK (duration_days > 0),
+    price DECIMAL(12, 2) NOT NULL CHECK (price >= 0),
+    currency_code CHAR(3) NOT NULL,
+    includes_nutrition SMALLINT DEFAULT 0 NOT NULL CHECK (includes_nutrition IN (0, 1)),
+    is_available SMALLINT DEFAULT 1 NOT NULL CHECK (is_available IN (0, 1))
+);
+
 CREATE TABLE client_profiles (
     user_id BIGINT PRIMARY KEY,
     birth_date DATE NOT NULL,
     joined_on DATE NOT NULL,
     membership_status VARCHAR(20) NOT NULL CHECK (membership_status IN ('ACTIVE', 'OVERDUE', 'INACTIVE')),
+    package_id BIGINT NOT NULL REFERENCES membership_packages (id),
+    overdue_override VARCHAR(20) DEFAULT 'AUTOMATIC' NOT NULL CHECK (overdue_override IN ('AUTOMATIC', 'WAIVED', 'ENFORCED')),
+    nutrition_enabled BOOLEAN DEFAULT FALSE NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users (id),
     CHECK (joined_on > birth_date)
 );
@@ -57,17 +77,6 @@ CREATE TABLE anthropometric_history (
     FOREIGN KEY (recorded_by_id) REFERENCES users (id)
 );
 
-CREATE TABLE membership_packages (
-    id BIGINT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE,
-    description VARCHAR(500) NOT NULL,
-    duration_days INTEGER NOT NULL CHECK (duration_days > 0),
-    price DECIMAL(12, 2) NOT NULL CHECK (price >= 0),
-    currency_code CHAR(3) NOT NULL,
-    includes_nutrition SMALLINT DEFAULT 0 NOT NULL CHECK (includes_nutrition IN (0, 1)),
-    is_available SMALLINT DEFAULT 1 NOT NULL CHECK (is_available IN (0, 1))
-);
-
 CREATE TABLE subscriptions_payments (
     id BIGINT PRIMARY KEY,
     client_id BIGINT NOT NULL,
@@ -79,19 +88,22 @@ CREATE TABLE subscriptions_payments (
     currency_code CHAR(3) NOT NULL,
     payment_status VARCHAR(20) NOT NULL CHECK (payment_status IN ('PENDING', 'PAID', 'OVERDUE', 'CANCELLED')),
     paid_on DATE,
+    payment_method VARCHAR(24) CHECK (payment_method IN ('CASH', 'CARD', 'BANK_TRANSFER', 'SINPE_MOBILE')),
     FOREIGN KEY (client_id) REFERENCES client_profiles (user_id),
     FOREIGN KEY (package_id) REFERENCES membership_packages (id),
     UNIQUE (client_id, starts_on),
     CHECK (ends_on >= starts_on),
     CHECK (due_on <= ends_on),
-    CHECK ((payment_status = 'PAID' AND paid_on IS NOT NULL) OR
-           (payment_status <> 'PAID' AND paid_on IS NULL))
+    CHECK ((payment_status = 'PAID' AND paid_on IS NOT NULL AND payment_method IS NOT NULL) OR
+           (payment_status <> 'PAID' AND paid_on IS NULL AND payment_method IS NULL))
 );
 
 CREATE TABLE change_requests (
     id BIGINT PRIMARY KEY,
     client_id BIGINT NOT NULL,
-    request_type VARCHAR(24) NOT NULL CHECK (request_type IN ('BRANCH', 'MEMBERSHIP', 'PROFILE')),
+    request_type VARCHAR(24) NOT NULL CHECK (request_type IN ('BRANCH', 'MEMBERSHIP')),
+    target_branch_id BIGINT REFERENCES branches (id),
+    target_package_id BIGINT REFERENCES membership_packages (id),
     details VARCHAR(1000) NOT NULL,
     requested_on DATE NOT NULL,
     status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
@@ -100,6 +112,8 @@ CREATE TABLE change_requests (
     review_notes VARCHAR(1000),
     FOREIGN KEY (client_id) REFERENCES client_profiles (user_id),
     FOREIGN KEY (reviewed_by_id) REFERENCES users (id),
+    CHECK ((request_type = 'BRANCH' AND target_branch_id IS NOT NULL AND target_package_id IS NULL) OR
+           (request_type = 'MEMBERSHIP' AND target_package_id IS NOT NULL AND target_branch_id IS NULL)),
     CHECK ((status = 'PENDING' AND reviewed_by_id IS NULL AND reviewed_on IS NULL) OR
            (status IN ('APPROVED', 'REJECTED') AND reviewed_by_id IS NOT NULL
             AND reviewed_on IS NOT NULL AND reviewed_on >= requested_on))
@@ -183,8 +197,8 @@ CREATE TABLE staff_attendance (
     staff_id BIGINT NOT NULL,
     branch_id BIGINT NOT NULL,
     worked_on DATE NOT NULL,
-    checked_in_at TIME NOT NULL,
-    checked_out_at TIME,
+    checked_in_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    checked_out_at TIMESTAMP WITH TIME ZONE,
     FOREIGN KEY (staff_id) REFERENCES users (id),
     FOREIGN KEY (branch_id) REFERENCES branches (id),
     UNIQUE (staff_id, worked_on, checked_in_at),
@@ -195,3 +209,14 @@ CREATE TABLE landing_config (
     config_key VARCHAR(60) PRIMARY KEY,
     config_value VARCHAR(2000) NOT NULL
 );
+
+CREATE TABLE feature_flags (
+    flag_key VARCHAR(60) PRIMARY KEY,
+    enabled BOOLEAN NOT NULL
+);
+
+CREATE INDEX slot_reservations_branch_date ON slot_reservations (branch_id, reserved_for, starts_at);
+CREATE INDEX staff_attendance_worked_on ON staff_attendance (worked_on, staff_id);
+CREATE INDEX routines_client ON routines (client_id);
+CREATE INDEX nutrition_plans_client ON nutrition_plans (client_id);
+CREATE INDEX anthropometric_history_client ON anthropometric_history (client_id, measured_on);
