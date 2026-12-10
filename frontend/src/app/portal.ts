@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { addDays, branchClock, today } from './core/dates';
+import { BranchStatus } from './core/branch-status';
+import { addDays, branchClock, isoWeekday, today } from './core/dates';
 import { formData, person, readText } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
 import {
@@ -19,37 +20,101 @@ import {
   Measurement,
   MembershipPackage,
   NutritionPlan,
+  PersonalRoutineDay,
   Profile,
   RequestType,
   Reservation,
   Routine,
   Slot,
+  TrainingRule,
 } from './core/models';
 
 @Component({
+  providers: [BranchStatus],
   host: { class: 'brand-page vida-page' },
   templateUrl: './portal.html',
+  styleUrl: './portal.scss',
 })
 export class Portal {
   private readonly api = inject(GymApi);
+  protected readonly branchStatus = inject(BranchStatus);
   protected readonly loadOperation = new Operation();
   protected readonly saveOperation = new Operation();
   protected readonly slotsOperation = new Operation();
   protected readonly today = today();
-  protected readonly bookingDate = signal(addDays(this.today, 1));
+  protected readonly bookingDate = signal(this.today);
   protected readonly selectedBranch = signal(0);
   protected readonly selectedSlot = signal('');
-  protected readonly slots = signal<Slot[]>([]);
+  private readonly weekSlots = signal<Slot[]>([]);
+  protected readonly weekStart = computed(() =>
+    addDays(this.bookingDate(), 1 - isoWeekday(this.bookingDate())),
+  );
+  protected readonly calendarDays = computed(() =>
+    weekdays.map((label, index) => {
+      const date = addDays(this.weekStart(), index);
+      const count = this.weekSlots().filter(
+        (slot) => slot.date === date && slot.remaining > 0,
+      ).length;
+      return { label, date, count };
+    }),
+  );
+  protected readonly slots = computed(() =>
+    this.weekSlots().filter((slot) => slot.date === this.bookingDate()),
+  );
   protected readonly profile = signal<Profile | null>(null);
   protected readonly billing = signal<Billing | null>(null);
   protected readonly branches = signal<Branch[]>([]);
+  protected readonly homeBranch = computed(() =>
+    this.branches().find((branch) => branch.id === this.profile()?.branchId),
+  );
+  protected readonly overdue = computed(() => this.billing()?.status === 'OVERDUE');
+  protected readonly bookingLocked = computed(
+    () => this.overdue() || Boolean(this.billing()?.restricted),
+  );
   protected readonly packages = signal<MembershipPackage[]>([]);
   protected readonly reservations = signal<Reservation[]>([]);
   protected readonly changes = signal<ChangeRequest[]>([]);
   protected readonly routines = signal<Routine[]>([]);
   protected readonly exercises = signal<Exercise[]>([]);
+  protected readonly rules = signal<TrainingRule[]>([]);
+  protected readonly personalRoutine = signal<PersonalRoutineDay[]>([]);
+  protected readonly routineTab = signal<'assigned' | 'personal'>('assigned');
+  protected readonly assignments = computed(() =>
+    this.routines().map((routine) => ({
+      ...routine,
+      exercises: routine.exercises.filter((item) => item.isoDayOfWeek === this.routineDay()),
+    })),
+  );
+  protected readonly personalDrafts = signal<Record<number, string>>({});
+  protected readonly personalText = computed(
+    () =>
+      this.personalDrafts()[this.routineDay()] ??
+      this.personalRoutine().find((item) => item.isoDayOfWeek === this.routineDay())?.exercises ??
+      '',
+  );
   protected readonly plans = signal<NutritionPlan[] | null>(null);
   protected readonly measurements = signal<Measurement[]>([]);
+  protected readonly weightSeries = computed(() =>
+    this.measurements().map((item) => ({
+      date: item.measuredOn,
+      value: item.weightKg,
+    })),
+  );
+  protected readonly muscleSeries = computed(() =>
+    this.measurements().flatMap((item) =>
+      item.muscleMassKg === null || item.weightKg <= 0
+        ? []
+        : [
+            {
+              date: item.measuredOn,
+              value: Math.round((item.muscleMassKg / item.weightKg) * 1000) / 10,
+            },
+          ],
+    ),
+  );
+  protected readonly weightScale = computed(() =>
+    Math.max(1, ...this.weightSeries().map((item) => item.value)),
+  );
   protected readonly requestType = signal<RequestType>('BRANCH');
   protected readonly requestTargets = computed(() =>
     this.requestType() === 'BRANCH'
@@ -83,10 +148,12 @@ export class Portal {
           this.api.ownNutrition(),
           this.api.exercises(),
         ]);
-      const [routines, measurements, plans] = await Promise.all([
+      const [routines, measurements, plans, personalRoutine, rules] = await Promise.all([
         this.api.routines(profile.id),
         this.api.measurements(profile.id),
         nutrition.enabled ? this.api.nutritionPlans(profile.id) : Promise.resolve(null),
+        this.api.personalRoutine(),
+        this.api.trainingRules(),
       ]);
       this.billing.set(billing);
       this.branches.set(branches);
@@ -96,21 +163,28 @@ export class Portal {
       this.routines.set(routines);
       this.routineDay.set(routines[0]?.exercises[0]?.isoDayOfWeek ?? 1);
       this.exercises.set(exercises);
-      this.measurements.set(measurements);
+      this.measurements.set(
+        [...measurements].sort((first, second) =>
+          first.measuredOn.localeCompare(second.measuredOn),
+        ),
+      );
+      this.personalRoutine.set(personalRoutine);
+      this.rules.set(rules);
       this.plans.set(plans);
       this.selectedBranch.set(profile.branchId ?? branches[0]?.id ?? 0);
       this.profile.set(profile);
-      if (this.selectedBranch() && !billing.restricted) await this.loadSlots();
+      if (this.selectedBranch() && !this.bookingLocked()) await this.loadSlots();
     });
   }
 
   protected loadSlots(): Promise<void> {
+    if (!this.selectedBranch() || this.bookingLocked()) return Promise.resolve();
     return this.slotsOperation.run(async () => {
       this.selectedSlot.set('');
-      this.slots.set([]);
+      this.weekSlots.set([]);
       const date = this.bookingDate();
       const week = await this.api.slots(this.selectedBranch(), date);
-      this.slots.set(week.slots.filter((slot) => slot.date === date));
+      this.weekSlots.set(week.slots);
     });
   }
 
@@ -120,8 +194,14 @@ export class Portal {
   }
 
   protected setDate(date: string): void {
-    if (!date || date < this.today) return;
+    if (date < this.today || this.slotsOperation.busy()) return;
     this.bookingDate.set(date);
+    this.selectedSlot.set('');
+  }
+
+  protected shiftWeek(offset: number): void {
+    const start = addDays(this.weekStart(), offset * 7);
+    this.setDate(start < this.today ? this.today : start);
     void this.loadSlots();
   }
 
@@ -133,12 +213,43 @@ export class Portal {
     return this.packages().find((plan) => plan.id === id)?.name ?? 'Membresía';
   }
 
-  protected exerciseName(id: number): string {
-    return this.exercises().find((item) => item.id === id)?.name ?? 'Ejercicio';
+  protected exercise(id: number): Exercise | undefined {
+    return this.exercises().find((item) => item.id === id);
+  }
+
+  protected exerciseSteps(instructions: string): string[] {
+    return instructions
+      .split(/(?:^|\s+)\d+[.)]\s+|\n+/)
+      .map((step) => step.trim())
+      .filter(Boolean);
+  }
+
+  protected editPersonalRoutine(value: string): void {
+    this.personalDrafts.update((drafts) => ({ ...drafts, [this.routineDay()]: value }));
+  }
+
+  protected savePersonalRoutine(event: SubmitEvent): void {
+    const data = formData(event);
+    if (this.overdue()) return;
+    const day = this.routineDay();
+    void this.saveOperation.run(async () => {
+      const updated = await this.api.savePersonalRoutine(day, readText(data, 'exercises'));
+      this.personalRoutine.update((items) => [
+        ...items.filter((item) => item.isoDayOfWeek !== day),
+        updated,
+      ]);
+      this.personalDrafts.update((drafts) => {
+        const next = { ...drafts };
+        delete next[day];
+        return next;
+      });
+      this.saveOperation.notice.set('Rutina personal guardada.');
+    });
   }
 
   protected updateProfile(event: SubmitEvent): void {
     const data = formData(event);
+    if (this.overdue()) return;
     void this.saveOperation.run(async () => {
       this.profile.set(await this.api.updateProfile(person(data)));
       this.saveOperation.notice.set('Perfil actualizado.');
@@ -147,6 +258,7 @@ export class Portal {
 
   protected book(event: SubmitEvent): void {
     const data = formData(event);
+    if (this.bookingLocked()) return;
     void this.saveOperation.run(async () => {
       const reservation = await this.api.book({
         branchId: this.selectedBranch(),
@@ -172,18 +284,20 @@ export class Portal {
   }
 
   protected cancel(id: number): void {
+    if (this.overdue()) return;
     void this.saveOperation.run(async () => {
       await this.api.cancelReservation(id);
       this.reservations.update((items) =>
         items.map((item) => (item.id === id ? { ...item, status: 'CANCELLED' } : item)),
       );
-      if (!this.billing()?.restricted) await this.loadSlots();
+      await this.loadSlots();
       this.saveOperation.notice.set('Reserva cancelada.');
     });
   }
 
   protected submitChange(event: SubmitEvent): void {
     const data = formData(event);
+    if (this.overdue()) return;
     const form = event.currentTarget as HTMLFormElement;
     void this.saveOperation.run(async () => {
       const request = await this.api.submitChange({

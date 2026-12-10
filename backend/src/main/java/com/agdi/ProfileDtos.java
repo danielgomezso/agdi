@@ -37,5 +37,6 @@ final class ProfileDtos {
     record Profile(Long id, String firstName, String lastName, String email, Role role, Long branchId,
                    LocalDate birthDate, Integer age, LocalDate joinedOn) {}
 
-    record RegistrationPackage(Long id, String name, String description, int durationDays) {}
+    record RegistrationPackage(Long id, String name, String description, int durationDays,
+                               java.math.BigDecimal price, String currencyCode) {}
 }

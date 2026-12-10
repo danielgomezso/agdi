@@ -73,6 +73,12 @@ class BillingService {
         return restricted(client, status(client, LocalDate.now(clock)));
     }
 
+    void requireCurrent(ClientProfile client) {
+        if (status(client, LocalDate.now(clock)) == MembershipStatus.OVERDUE) {
+            throw ApiErrors.forbidden("Membership is overdue");
+        }
+    }
+
     private BillingDtos.Billing view(ClientProfile client, LocalDate today) {
         MembershipStatus status = status(client, today);
         List<BillingDtos.Payment> history = payments.findByClientIdOrderByStartsOnDesc(client.userId)

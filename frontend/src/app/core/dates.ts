@@ -1,6 +1,9 @@
 export const gymTimeZone = 'America/Costa_Rica';
 
-export function branchClock(timeZone = gymTimeZone): { date: string; time: string } {
+export function branchClock(
+  timeZone = gymTimeZone,
+  timestamp = Date.now(),
+): { date: string; time: string } {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -10,7 +13,7 @@ export function branchClock(timeZone = gymTimeZone): { date: string; time: strin
     minute: '2-digit',
     second: '2-digit',
     hourCycle: 'h23',
-  }).formatToParts();
+  }).formatToParts(timestamp);
   const value = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value;
   return {

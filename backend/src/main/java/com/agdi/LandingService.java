@@ -26,7 +26,11 @@ class LandingService {
                 new LandingDtos.Section(values.get(LandingKey.ABOUT_TITLE.value()), values.get(LandingKey.ABOUT_DESCRIPTION.value())),
                 new LandingDtos.Buttons(values.get(LandingKey.PLANS_BUTTON_LABEL.value()),
                         values.get(LandingKey.BRANCHES_BUTTON_LABEL.value()), values.get(LandingKey.PORTAL_BUTTON_LABEL.value())),
-                values.get(LandingKey.DEMO_NOTICE.value()));
+                values.get(LandingKey.DEMO_NOTICE.value()), values.get(LandingKey.BENEFITS.value()),
+                new LandingDtos.Story(values.get(LandingKey.MISSION.value()), values.get(LandingKey.VISION.value()),
+                        values.get(LandingKey.VALUES.value()), values.get(LandingKey.TEAM.value())),
+                new LandingDtos.Contact(values.get(LandingKey.CONTACT_EMAIL.value()),
+                        values.get(LandingKey.INSTAGRAM_URL.value()), values.get(LandingKey.FACEBOOK_URL.value())));
     }
 
     List<LandingDtos.Entry> entries() {

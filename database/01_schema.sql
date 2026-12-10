@@ -156,6 +156,14 @@ CREATE TABLE routine_exercises (
     CHECK (repetition_count IS NOT NULL OR duration_seconds IS NOT NULL)
 );
 
+CREATE TABLE personal_routine_days (
+    client_id BIGINT NOT NULL,
+    iso_day_of_week SMALLINT NOT NULL CHECK (iso_day_of_week BETWEEN 1 AND 7),
+    exercises VARCHAR(2000) NOT NULL,
+    PRIMARY KEY (client_id, iso_day_of_week),
+    FOREIGN KEY (client_id) REFERENCES client_profiles (user_id)
+);
+
 CREATE TABLE training_rules (
     id BIGINT PRIMARY KEY,
     code VARCHAR(50) NOT NULL UNIQUE,
@@ -170,6 +178,8 @@ CREATE TABLE nutrition_plans (
     nutritionist_id BIGINT NOT NULL,
     title VARCHAR(120) NOT NULL,
     guidance VARCHAR(2000) NOT NULL,
+    allowed_foods VARCHAR(1000),
+    restricted_foods VARCHAR(1000),
     starts_on DATE NOT NULL,
     ends_on DATE,
     status VARCHAR(20) NOT NULL CHECK (status IN ('DRAFT', 'ACTIVE', 'ARCHIVED')),

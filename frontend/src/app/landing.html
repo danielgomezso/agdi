@@ -1,59 +1,181 @@
 <section class="landing-hero" aria-labelledby="landing-title">
   <div class="brand-content landing-layout">
     <div>
+      <p class="welcome">Te damos la bienvenida a {{ content()?.gymName ?? 'Vida Fitness' }}</p>
       <h1 id="landing-title">{{ content()?.hero?.title ?? 'Tu espacio para entrenar' }}</h1>
       @if (content(); as page) {
         <p>{{ page.hero.description }}</p>
+        <div class="actions">
+          <a class="action" routerLink="/" fragment="plans">{{
+            page.buttons.plans ?? 'Ver planes'
+          }}</a>
+          <a class="action hero-branches" routerLink="/" fragment="branches">{{
+            page.buttons.branches ?? 'Sedes'
+          }}</a>
+          <a class="portal-link" routerLink="/portal">{{
+            page.buttons.portal ?? 'Ir al portal del cliente'
+          }}</a>
+        </div>
       }
-      <a class="action" routerLink="/portal">{{
-        content()?.buttons?.portal ?? 'Ir al portal del cliente'
-      }}</a>
     </div>
     <img
       src="brand/vida-fitness-training.jpg"
       width="1672"
       height="941"
       alt="Dos personas entrenan con mancuernas en un gimnasio"
+      fetchpriority="high"
     />
   </div>
 </section>
 
 @if (content(); as page) {
-  <section class="brand-content public-details" aria-labelledby="about-title">
-    <h2 id="about-title">{{ page.about.title }}</h2>
-    <p>{{ page.about.description }}</p>
-
-    <h2>Planes de membresía</h2>
-    <div class="card-grid">
-      @for (plan of packages(); track plan.id) {
-        <article class="card">
-          <h3>{{ plan.name }}</h3>
-          <p>{{ plan.description }}</p>
-          <strong>{{ plan.durationDays }} días</strong>
-        </article>
+  <div class="brand-content public-details">
+    <section id="plans" aria-labelledby="plans-title">
+      <h2 id="plans-title">Planes de membresía</h2>
+      <div class="card-grid">
+        @for (plan of packages(); track plan.id) {
+          <article class="card plan-card">
+            <h3>{{ plan.name }}</h3>
+            <p>{{ plan.description }}</p>
+            <p>
+              <strong class="plan-price">{{ formatAmount(plan.price, plan.currencyCode) }}</strong>
+              / {{ plan.durationDays }} días
+            </p>
+          </article>
+        }
+      </div>
+      @if (packages().length) {
+        <a class="action" routerLink="/register">Inscribirse</a>
       }
-    </div>
+    </section>
 
-    <h2>Sedes</h2>
-    <div class="card-grid">
-      @for (branch of branches(); track branch.id) {
-        <article class="card">
-          <h3>{{ branch.name }}</h3>
-          <span class="branch-status" [class.open]="branch.status === 'OPEN'">
-            {{ branch.status === 'OPEN' ? 'Abierto' : 'Cerrado' }}
-          </span>
-          <p>{{ branch.address }}</p>
-          <a [href]="'tel:' + branch.phone">{{ branch.phone }}</a>
-        </article>
-      }
-    </div>
-    @if (page.demoNotice) {
-      <p class="fine-print">{{ page.demoNotice }}</p>
+    @if (benefits().length) {
+      <section aria-labelledby="benefits-title">
+        <h2 id="benefits-title">¿Por qué elegirnos?</h2>
+        <div class="card-grid">
+          @for (benefit of benefits(); track $index) {
+            <article class="card benefit-card">
+              <h3>{{ benefit[0] }}</h3>
+              <p>{{ benefit[1] }}</p>
+            </article>
+          }
+        </div>
+      </section>
     }
-  </section>
+
+    <section aria-labelledby="about-title">
+      <h2 id="about-title">Sobre Nosotros</h2>
+      <div class="card-grid">
+        <article class="card">
+          <h3>Historia</h3>
+          @if (page.about.title) {
+            <strong>{{ page.about.title }}</strong>
+          }
+          <p>{{ page.about.description }}</p>
+        </article>
+        @if (page.story; as story) {
+          @if (story.mission) {
+            <article class="card">
+              <h3>Misión</h3>
+              <p>{{ story.mission }}</p>
+            </article>
+          }
+          @if (story.vision) {
+            <article class="card">
+              <h3>Visión</h3>
+              <p>{{ story.vision }}</p>
+            </article>
+          }
+          @if (story.values) {
+            <article class="card">
+              <h3>Valores</h3>
+              <p>{{ story.values }}</p>
+            </article>
+          }
+        }
+      </div>
+      @if (team().length) {
+        <h3 class="team-heading">Nuestro equipo</h3>
+        <div class="card-grid">
+          @for (member of team(); track $index) {
+            <article class="card team-card">
+              <img src="brand/vida-fitness-mark.png" width="54" height="54" alt="" loading="lazy" />
+              <div>
+                <h4>{{ member[0] }}</h4>
+                <strong>{{ member[1] }}</strong>
+                <p>{{ member[2] }}</p>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section id="branches" aria-labelledby="branches-title">
+      <h2 id="branches-title">Sedes y horarios</h2>
+      <div class="card-grid">
+        @for (location of locations(); track location.branch.id) {
+          @let branch = location.branch;
+          @let open = branchStatus.isOpen(branch);
+          <article class="card location-card">
+            <h3>{{ branch.name }}</h3>
+            <span class="branch-status" [class.open]="open">{{
+              open ? 'Abierto' : 'Cerrado'
+            }}</span>
+            <p>{{ branch.address }}</p>
+            <p>
+              <a [href]="'tel:' + branch.phone">{{ branch.phone }}</a>
+            </p>
+            <dl class="schedule">
+              @for (day of weekdays; track day; let index = $index) {
+                <dt>{{ day }}</dt>
+                <dd>
+                  @for (hours of location.hours[index]; track $index) {
+                    <span>{{ hours.opensAt.slice(0, 5) }}–{{ hours.closesAt.slice(0, 5) }}</span>
+                  } @empty {
+                    Cerrado
+                  }
+                </dd>
+              }
+            </dl>
+            <iframe
+              [src]="location.embed"
+              [title]="'Mapa de la zona de ' + branch.name"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+            <a [href]="location.link" target="_blank" rel="noopener noreferrer"
+              >Abrir en Google Maps</a
+            >
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Contacto</h2>
+      <div class="actions">
+        @if (page.contact?.email; as email) {
+          <a [href]="'mailto:' + email">{{ email }}</a>
+        }
+        @if (socialLink(page.contact?.instagramUrl, 'instagram.com'); as instagram) {
+          <a [href]="instagram" target="_blank" rel="noopener noreferrer">Instagram</a>
+        }
+        @if (socialLink(page.contact?.facebookUrl, 'facebook.com'); as facebook) {
+          <a [href]="facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+        }
+      </div>
+      @if (page.demoNotice) {
+        <p class="fine-print">{{ page.demoNotice }}</p>
+      }
+    </section>
+  </div>
 } @else if (operation.error()) {
   <section class="brand-content">
     <p class="feedback error" role="alert">{{ operation.error() }}</p>
     <button class="action secondary" (click)="load()">Reintentar</button>
   </section>
+} @else {
+  <p class="brand-content" role="status">Cargando Vida Fitness…</p>
 }

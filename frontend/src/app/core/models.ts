@@ -66,6 +66,8 @@ export interface MembershipPackage {
   name: string;
   description: string;
   durationDays: number;
+  price: number;
+  currencyCode: string;
 }
 
 export interface LandingContent {
@@ -74,6 +76,14 @@ export interface LandingContent {
   about: { title: string; description: string };
   buttons: { plans: string; branches: string; portal: string };
   demoNotice: string;
+  benefits?: string | null;
+  story?: {
+    mission: string | null;
+    vision: string | null;
+    values: string | null;
+    team: string | null;
+  };
+  contact?: { email: string | null; instagramUrl: string | null; facebookUrl: string | null };
 }
 
 export type MembershipStatus = 'ACTIVE' | 'OVERDUE' | 'INACTIVE';
@@ -180,11 +190,24 @@ export interface Routine extends RoutineInput {
   trainerId: number;
 }
 
+export interface TrainingRule {
+  code: string;
+  title: string;
+  instructions: string;
+}
+
+export interface PersonalRoutineDay {
+  isoDayOfWeek: number;
+  exercises: string;
+}
+
 export type NutritionStatus = 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
 
 export interface NutritionInput {
   title: string;
   guidance: string;
+  allowedFoods?: string | null;
+  restrictedFoods?: string | null;
   startsOn: string;
   endsOn: string | null;
   status: NutritionStatus;

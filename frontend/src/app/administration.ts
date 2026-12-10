@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { credentials, formData, person, registration } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
 import {
@@ -40,6 +40,9 @@ export class Administration {
   protected readonly branches = signal<Branch[]>([]);
   protected readonly packages = signal<MembershipPackage[]>([]);
   protected readonly requests = signal<ChangeRequest[]>([]);
+  protected readonly pendingRequests = computed(
+    () => this.requests().filter((item) => item.status === 'PENDING').length,
+  );
   protected readonly selectedClient = signal(0);
   protected readonly details = signal<{ billing: Billing; nutrition: NutritionAccess } | null>(
     null,
@@ -55,6 +58,19 @@ export class Administration {
 
   constructor() {
     void this.load();
+    const timer = setInterval(() => void this.refreshRequests(), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  private async refreshRequests(): Promise<void> {
+    if (!this.profile() || this.loadOperation.busy() || this.operation.busy()) return;
+    const previous = this.requests();
+    try {
+      const requests = await this.api.changeRequests(true);
+      if (this.requests() === previous && !this.operation.busy()) this.requests.set(requests);
+    } catch {
+      // Keep the last successful list while the service reconnects.
+    }
   }
 
   protected load(): Promise<void> {

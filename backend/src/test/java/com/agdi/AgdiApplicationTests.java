@@ -92,6 +92,34 @@ class AgdiApplicationTests {
     }
 
     @Test
+    void isolatesPersonalRoutineDaysAndRetainsReadAccessWhenOverdue() throws Exception {
+        clock.set("2026-12-05T15:00:00Z");
+        String client = register("personal-routine@example.com", 1);
+        String other = register("routine-neighbor@example.com", 1);
+        String routine = "/api/profile/personal-routine";
+        String day = routine + "/2";
+        String exercises = """
+                {"exercises":"Sentadillas, 3 series"}
+                """;
+
+        mvc.perform(put(day).header(HttpHeaders.AUTHORIZATION, bearer(client))
+                        .contentType(MediaType.APPLICATION_JSON).content(exercises))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isoDayOfWeek").value(2));
+        mvc.perform(get(routine).header(HttpHeaders.AUTHORIZATION, bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/clients/" + profileId(client) + "/routines")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(client)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+
+        clock.set("2026-12-06T15:00:00Z");
+        mvc.perform(put(day).header(HttpHeaders.AUTHORIZATION, bearer(client))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"exercises\":\"\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(routine).header(HttpHeaders.AUTHORIZATION, bearer(client)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].exercises").value("Sentadillas, 3 series"));
+    }
+
+    @Test
     void movesFromGracePeriodToOverdueAndRecordsLatePayment() throws Exception {
         clock.set("2026-12-06T05:59:00Z");
         String client = register("billing@example.com", 1);

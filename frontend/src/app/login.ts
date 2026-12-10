@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { demoAccounts, DemoAccountId } from './core/demo-data';
 import { credentials, formData, registration } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
@@ -26,6 +26,10 @@ export class Login {
   );
   protected readonly operation = new Operation();
   protected readonly catalogLoad = new Operation();
+
+  constructor() {
+    if (inject(ActivatedRoute).snapshot.data['registering']) void this.showRegistration(true);
+  }
 
   protected async showRegistration(registering: boolean): Promise<void> {
     this.registering.set(registering);
