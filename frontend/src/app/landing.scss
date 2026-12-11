@@ -22,7 +22,11 @@ h1 {
 .sequence-stage {
   display: grid;
   isolation: isolate;
-  min-height: 525vh;
+  min-height: 240vh;
+
+  @media (max-width: 768px) {
+    min-height: 525vh;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     min-height: auto;
@@ -57,6 +61,12 @@ app-scroll-sequence {
   align-content: center;
   --brand-card: #242424;
   --brand-border: color-mix(in srgb, var(--vida-white) 24%, transparent);
+
+  @media (min-width: 769px) {
+    align-content: start;
+    gap: 1.5rem;
+    padding-block: 2rem;
+  }
 
   h2,
   .team-heading {
@@ -184,7 +194,7 @@ app-scroll-sequence {
   border-radius: 0.5rem;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
   .reveal-ready {
     transition:
       opacity 420ms ease,

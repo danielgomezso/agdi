@@ -36,11 +36,20 @@ nav {
   }
 }
 
+.brand-controls,
 .navigation {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
+}
+
+.brand-controls {
+  gap: 0.4rem;
+}
+
+.navigation {
+  margin-inline-start: auto;
 
   a {
     color: inherit;
@@ -132,6 +141,11 @@ footer {
   border-top: 1px solid var(--edge);
   background: var(--surface);
   color: var(--ink);
+}
+
+footer a {
+  display: inline-flex;
+  color: inherit;
 }
 
 :host:has(.login-page) footer .platform-seal,

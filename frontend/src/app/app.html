@@ -1,20 +1,20 @@
 <header class="site-header">
   <nav [attr.aria-label]="language.text('Navegación principal')">
-    <a routerLink="/" class="header-logo">
-      <img
-        class="vida-logo"
-        src="brand/vida-fitness-logo.png"
-        [attr.alt]="language.text('Inicio · Vida Fitness Gimnasio')"
-        width="150"
-      />
-      <img
-        class="agdi-logo"
-        src="brand/agdi-logo.png"
-        [attr.alt]="language.text('Inicio · AGDI, Administrador y Gestor de Gimnasios')"
-        width="150"
-      />
-    </a>
-    <div class="navigation">
+    <div class="brand-controls">
+      <a routerLink="/" class="header-logo">
+        <img
+          class="vida-logo"
+          src="brand/vida-fitness-logo.png"
+          [attr.alt]="language.text('Inicio · Vida Fitness Gimnasio')"
+          width="150"
+        />
+        <img
+          class="agdi-logo"
+          src="brand/agdi-logo.png"
+          [attr.alt]="language.text('Inicio · AGDI, Administrador y Gestor de Gimnasios')"
+          width="150"
+        />
+      </a>
       <button
         class="nav-button"
         type="button"
@@ -23,7 +23,7 @@
         [attr.aria-label]="language.text('Tema oscuro')"
         (click)="theme.toggle()"
       >
-        {{ language.text(theme.current() === 'dark' ? 'Tema oscuro' : 'Tema claro') }}
+        {{ theme.current() === 'dark' ? '☀️' : '🌙' }}
       </button>
       <div class="language-options" role="group" [attr.aria-label]="language.text('Idioma')">
         <button
@@ -46,6 +46,8 @@
           EN
         </button>
       </div>
+    </div>
+    <div class="navigation">
       @if (!role() || (role() === 'CLIENT' && onLanding())) {
         <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">{{
           language.text('Iniciar sesión')
@@ -75,6 +77,11 @@
 <main><router-outlet /></main>
 
 <footer>
+  @if (onLanding() && instagramUrl(); as instagram) {
+    <a [href]="instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+      <app-instagram-icon />
+    </a>
+  }
   <div class="platform-seal">
     <img src="brand/agdi-mark.png" alt="" width="26" height="26" />
     <span>Powered by AGDI</span>

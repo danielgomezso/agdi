@@ -1,3 +1,5 @@
+import { socialLink } from './core/social-link';
+import { InstagramIcon } from './instagram-icon';
 import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -12,13 +14,14 @@ import { SequenceReveal } from './sequence-reveal';
 import { ScrollSequence } from './scroll-sequence';
 
 @Component({
-  imports: [OperationFeedback, HeroCarousel, RouterLink, ScrollSequence, SequenceReveal],
+  imports: [InstagramIcon, OperationFeedback, HeroCarousel, RouterLink, ScrollSequence, SequenceReveal],
   providers: [BranchStatus],
   host: { class: 'brand-page vida-page landing-page' },
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
 export class Landing {
+  protected readonly socialLink = socialLink;
   protected readonly language = inject(TranslationService);
   private readonly api = inject(GymApi);
   private readonly sanitizer = inject(DomSanitizer);
@@ -66,18 +69,6 @@ export class Landing {
       this.branches.set(branches);
       this.packages.set(packages);
     });
-  }
-
-  protected socialLink(value: string | null | undefined, domain: string): string | null {
-    if (!value) return null;
-    try {
-      const url = new URL(value);
-      return url.protocol === 'https:' && [domain, `www.${domain}`].includes(url.hostname)
-        ? url.href
-        : null;
-    } catch {
-      return null;
-    }
   }
 
   private googleMapsLink(value?: string | null): string | null {

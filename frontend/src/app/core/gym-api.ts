@@ -1,3 +1,4 @@
+import { socialLink } from './social-link';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, Injector, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -53,6 +54,8 @@ export class GymApi {
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
   private readonly theme = signal(defaultLandingTheme);
+  private readonly instagram = signal<string | null>(null);
+  readonly instagramUrl = this.instagram.asReadonly();
   readonly vidaTheme = this.theme.asReadonly();
   readonly useMock = environment.useMock;
 
@@ -219,6 +222,7 @@ export class GymApi {
 
   async landing() {
     const content = await this.request<LandingContent>('GET', '/landing', (demo) => demo.landing());
+    this.instagram.set(socialLink(content.contact?.instagramUrl, 'instagram.com'));
     this.theme.set(landingTheme(content.theme));
     return content;
   }

@@ -182,7 +182,7 @@
         }
         @if (socialLink(page.contact?.instagramUrl, 'instagram.com'); as instagram) {
           <a [href]="instagram" target="_blank" rel="noopener noreferrer"
-            ><span aria-hidden="true">◎</span>{{ language.text('Instagram') }}</a
+            ><app-instagram-icon />{{ language.text('Instagram') }}</a
           >
         }
         @if (socialLink(page.contact?.facebookUrl, 'facebook.com'); as facebook) {
