@@ -26,7 +26,7 @@ Explora la aplicación completa en [GitHub Pages](https://danielgomezso.github.i
 ## Stack y arquitectura
 
 - **Angular 22 y TypeScript** para la interfaz adaptable. El enrutamiento con fragmentos permite abrir enlaces directos bajo `/agdi/`.
-- **Java 21, Spring Boot 4, Spring Data JPA y H2** para la API y el modelo relacional. H2 se inicializa con los scripts de `database/` y conserva los cambios en memoria durante la ejecución.
+- **Java 21, Spring Boot 4, Spring Data JPA y H2** para la API y el modelo relacional. H2 se inicializa con los scripts de `database/` mediante Flyway y conserva los cambios en el archivo local `data/agdi_db.mv.db` entre reinicios.
 - **JWT y control de acceso por roles (RBAC)**. Spring Security valida el token y verifica el rol vigente en cada solicitud. Los servicios limitan el acceso del personal a los clientes de su sede.
 - **Aislamiento financiero**. El cliente consulta sus propios pagos. El registro de pagos, los ajustes de restricciones y los reportes financieros requieren autorización administrativa. Los montos se agrupan por moneda y el registro conserva el importe de cada cobro.
 - **Arquitectura dual**. Con `useMock: true`, GitHub Pages ejecuta la aplicación sin servidor y guarda los cambios de demostración en `sessionStorage`. Con `useMock: false`, `ng serve` usa el proxy de Angular para consumir `/api` en el backend local. La demo usa datos ficticios y su control de sesiones funciona en el navegador.
@@ -84,7 +84,7 @@ $env:SPRING_PROFILES_ACTIVE = 'h2-console'
 Usa los correos de Sofía, Diego, Andrea y Mariana para estas cuentas locales. Los passwords de la tabla son públicos para la demostración. El backend requiere las variables de entorno para activar las cuentas iniciales.
 
 - API local en [http://localhost:8080/api/status](http://localhost:8080/api/status).
-- [Consola H2](http://localhost:8080/h2-console) con el perfil local `h2-console`. Selecciona `org.h2.Driver`, URL JDBC `jdbc:h2:mem:agdi_db`, usuario `sa` y contraseña vacía. El perfil sirve la aplicación en la interfaz local.
+- [Consola H2](http://localhost:8080/h2-console) con el perfil local `h2-console`. Selecciona `org.h2.Driver`, URL JDBC `jdbc:h2:file:./data/agdi_db`, usuario `sa` y contraseña vacía. El perfil sirve la aplicación en la interfaz local.
 - Para usar la API directamente, envía `email` y `password` a `POST /api/auth/login`. Usa el token de una hora en `Authorization: Bearer <token>`.
 
 ### Frontend

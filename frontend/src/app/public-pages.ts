@@ -14,7 +14,14 @@ import { SequenceReveal } from './sequence-reveal';
 import { ScrollSequence } from './scroll-sequence';
 
 @Component({
-  imports: [InstagramIcon, OperationFeedback, HeroCarousel, RouterLink, ScrollSequence, SequenceReveal],
+  imports: [
+    InstagramIcon,
+    OperationFeedback,
+    HeroCarousel,
+    RouterLink,
+    ScrollSequence,
+    SequenceReveal,
+  ],
   providers: [BranchStatus],
   host: { class: 'brand-page vida-page landing-page' },
   templateUrl: './landing.html',
@@ -56,6 +63,15 @@ export class Landing {
 
   constructor() {
     void this.load();
+  }
+
+  protected scrollToSection(event: MouseEvent, id: string): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      block: 'start',
+    });
   }
 
   protected load(): Promise<void> {

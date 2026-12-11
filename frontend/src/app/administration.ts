@@ -1,3 +1,4 @@
+import { ClientSearch, matchesClient } from './client-search';
 import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
@@ -5,13 +6,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { addDays, branchTimestamp, isoWeekday, today } from './core/dates';
 import { credentials, formData, person, registration } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
-import {
-  defaultHeroImages,
-  defaultLandingTheme,
-  heroSlides,
-  heroImageSource,
-  landingTheme,
-} from './core/landing-design';
+import { defaultHeroImages, heroSlides, heroImageSource } from './core/landing-design';
 import {
   coveredThisMonth,
   membershipLabels,
@@ -60,16 +55,10 @@ const landingFields = [
   { key: 'contact_email', label: 'Correo de contacto', type: 'email' },
   { key: 'instagram_url', label: 'Enlace de Instagram', type: 'url' },
   { key: 'facebook_url', label: 'Enlace de Facebook', type: 'url' },
-  { key: 'theme_accent', label: 'Verde de acento', type: 'color' },
-  { key: 'theme_dark', label: 'Tono carbón', type: 'color' },
-  { key: 'theme_light', label: 'Tono claro', type: 'color' },
 ] as const satisfies readonly { key: string; label: string; type?: string }[];
 
 const landingDesignDefaults: Record<string, string> = {
   hero_images: defaultHeroImages,
-  theme_accent: defaultLandingTheme.accent,
-  theme_dark: defaultLandingTheme.dark,
-  theme_light: defaultLandingTheme.light,
 };
 
 function field(data: FormData, name: string): string {
@@ -82,7 +71,7 @@ function timeMinutes(value: string): number {
 }
 
 @Component({
-  imports: [OperationFeedback, NgTemplateOutlet, RegistrationFields],
+  imports: [ClientSearch, OperationFeedback, NgTemplateOutlet, RegistrationFields],
   host: { class: 'brand-page agdi-page' },
   templateUrl: './administration.html',
   styleUrl: './administration.scss',
@@ -94,15 +83,31 @@ export class Administration {
   protected readonly activeModule = signal<(typeof modules)[number]['id']>('billing');
   protected readonly memberships = signal<MembershipSummary[]>([]);
   protected readonly overdueOnly = signal(false);
+  protected readonly billingQuery = signal('');
+  protected readonly nutritionQuery = signal('');
+  protected readonly requestQuery = signal('');
+  protected readonly nutritionClients = computed(() => this.matchingClients(this.nutritionQuery()));
+  protected readonly filteredRequests = computed(() => {
+    if (!this.requestQuery().trim()) return this.requests();
+    const ids = new Set(this.matchingClients(this.requestQuery()).map((client) => client.id));
+    return this.requests().filter((request) => ids.has(request.clientId));
+  });
+
+  private matchingClients(query: string): Profile[] {
+    return this.clients().filter((client) =>
+      matchesClient(client, client.branchId ? this.branchLabel(client.branchId) : '', query),
+    );
+  }
+
   protected readonly visibleClients = computed(() => {
     const overdue = new Set(
       this.memberships()
         .filter((item) => item.status === 'OVERDUE')
         .map((item) => item.clientId),
     );
-    return this.overdueOnly()
-      ? this.clients().filter((item) => overdue.has(item.id))
-      : this.clients();
+    return this.matchingClients(this.billingQuery()).filter(
+      (item) => !this.overdueOnly() || overdue.has(item.id),
+    );
   });
   protected readonly globalNutrition = signal(false);
   protected readonly staff = signal<StaffAccount[]>([]);
@@ -269,9 +274,17 @@ export class Administration {
       this.reportOperation.clear();
       this.attendanceOperation.clear();
       this.loadOperation.clear();
+      this.selectClient('0');
       this.activeModule.set(id);
     }
     if (id === 'reports') this.loadReport();
+  }
+
+  protected filterClients(query: string, billing: boolean): void {
+    (billing ? this.billingQuery : this.nutritionQuery).set(query);
+    const visible = billing ? this.visibleClients() : this.nutritionClients();
+    if (this.selectedClient() && !visible.some((client) => client.id === this.selectedClient()))
+      this.selectClient('0');
   }
 
   protected setOverdueFilter(value: boolean): void {
@@ -359,21 +372,6 @@ export class Administration {
         .join('\n');
       if (entries['hero_images'].length > 2000) {
         throw new Error('Las rutas y los textos del carrusel superan los 2000 caracteres.');
-      }
-      const theme = {
-        accent: entries['theme_accent'],
-        dark: entries['theme_dark'],
-        light: entries['theme_light'],
-      };
-      const colors = landingTheme(theme);
-      if (
-        colors.accent !== theme.accent ||
-        colors.dark !== theme.dark ||
-        colors.light !== theme.light
-      ) {
-        throw new Error(
-          'Elige un verde de acento y tonos neutros claro y carbón con suficiente contraste.',
-        );
       }
       await this.api.saveLanding(entries);
       this.landingEntries.update((current) => ({ ...current, ...entries }));
@@ -550,7 +548,7 @@ export class Administration {
         this.api.billing(id),
         this.api.clientNutrition(id),
       ]);
-      this.details.set({ billing, nutrition });
+      if (this.selectedClient() === id) this.details.set({ billing, nutrition });
     });
   }
 
@@ -561,7 +559,11 @@ export class Administration {
       await this.api.recordPayment(id, data.get('method') as PaymentMethod);
       this.operation.showNotice('Pago registrado.');
       this.memberships.update((items) =>
-        items.map((item) => (item.clientId === id ? { ...item, status: 'ACTIVE' } : item)),
+        items.map((item) =>
+          item.clientId === id && item.status !== 'SUSPENDED'
+            ? { ...item, status: 'ACTIVE' }
+            : item,
+        ),
       );
       if (this.overdueOnly()) this.selectedClient.set(0);
       await this.loadDetails();
@@ -572,6 +574,16 @@ export class Administration {
     void this.operation.run(async () => {
       const billing = await this.api.setOverride(this.selectedClient(), mode);
       this.details.update((details) => details && { ...details, billing });
+      this.memberships.update((items) =>
+        items.map((item) =>
+          item.clientId === billing.clientId ? { ...item, status: billing.status } : item,
+        ),
+      );
+      if (
+        this.activeModule() === 'billing' &&
+        !this.visibleClients().some((client) => client.id === billing.clientId)
+      )
+        this.selectClient('0');
       this.operation.showNotice('Restricciones actualizadas.');
     });
   }

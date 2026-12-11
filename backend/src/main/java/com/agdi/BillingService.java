@@ -44,14 +44,16 @@ class BillingService {
         payment.paidOn = today;
         payment.paymentMethod = method;
         payments.save(payment);
-        client.membershipStatus = MembershipStatus.ACTIVE;
+        client.membershipStatus = status(client, today);
         return BillingDtos.Payment.of(payment);
     }
 
     @Transactional
     BillingDtos.Billing changeOverride(Long clientId, OverdueOverride mode) {
         ClientProfile client = profiles.lockClient(clientId);
+        if (client.membershipStatus == MembershipStatus.INACTIVE) throw ApiErrors.conflict("Membership is inactive");
         client.overdueOverride = mode;
+        client.membershipStatus = status(client, LocalDate.now(clock));
         return view(client, LocalDate.now(clock));
     }
 
@@ -99,6 +101,7 @@ class BillingService {
         if (client.membershipStatus == MembershipStatus.INACTIVE) {
             return MembershipStatus.INACTIVE;
         }
+        if (client.overdueOverride == OverdueOverride.ENFORCED) return MembershipStatus.SUSPENDED;
         return today.getDayOfMonth() > GRACE_PERIOD_END_DAY && !hasCoverage(client, today)
                 ? MembershipStatus.OVERDUE : MembershipStatus.ACTIVE;
     }

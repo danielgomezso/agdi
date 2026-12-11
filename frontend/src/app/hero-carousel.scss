@@ -6,7 +6,8 @@
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 1.25rem;
-  background: var(--vida-charcoal);
+  background: var(--brand-card);
+  border: 1px solid var(--brand-border);
 }
 
 .carousel-photos {
@@ -38,8 +39,8 @@ img {
   margin: 0.75rem;
   padding: 0.25rem;
   border-radius: 2rem;
-  color: var(--vida-white);
-  background: color-mix(in srgb, var(--vida-charcoal) 90%, transparent);
+  color: var(--brand-text);
+  background: var(--brand-card);
   font-size: 0.78rem;
   font-weight: 700;
 

@@ -17,11 +17,6 @@ import { homeFor, SessionStore } from './core/session';
 @Component({
   imports: [OperationFeedback, RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-root',
-  host: {
-    '[style.--vida-green]': 'vidaTheme().accent',
-    '[style.--vida-charcoal]': 'vidaTheme().dark',
-    '[style.--vida-white]': 'vidaTheme().light',
-  },
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
@@ -32,7 +27,6 @@ export class App {
   private readonly sessions = inject(SessionStore);
   private readonly router = inject(Router);
   protected readonly useMock = this.api.useMock;
-  protected readonly vidaTheme = this.api.vidaTheme;
   protected readonly onLanding = isActive('/', this.router, {
     paths: 'exact',
     queryParams: 'ignored',

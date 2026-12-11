@@ -15,10 +15,10 @@
       @if (content(); as page) {
         <p>{{ language.text(page.hero.description) }}</p>
         <div class="actions">
-          <a class="action" routerLink="/" fragment="plans">{{
+          <a class="action" href="#/#plans" (click)="scrollToSection($event, 'plans')">{{
             language.text(page.buttons.plans ?? 'Ver planes')
           }}</a>
-          <a class="action" routerLink="/" fragment="branches">{{
+          <a class="action" href="#/#branches" (click)="scrollToSection($event, 'branches')">{{
             language.text(page.buttons.branches ?? 'Sedes')
           }}</a>
         </div>

@@ -1,3 +1,4 @@
+import { ClientSearch, matchesClient } from './client-search';
 import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -21,7 +22,7 @@ import {
 import { SessionStore } from './core/session';
 
 @Component({
-  imports: [OperationFeedback],
+  imports: [ClientSearch, OperationFeedback],
   host: { class: 'brand-page agdi-page' },
   styleUrl: './staff.scss',
   templateUrl: './staff.html',
@@ -33,18 +34,11 @@ export class Staff {
   protected readonly profile = signal<Profile | null>(null);
   protected readonly clients = signal<(StaffClient & Pick<Profile, 'email' | 'branchId'>)[]>([]);
   protected readonly search = signal('');
-  protected readonly filteredClients = computed(() => {
-    const normalize = (value: string) =>
-      value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-    const query = normalize(this.search().trim());
-    return this.clients().filter((client) =>
-      [
-        `${client.firstName} ${client.lastName}`,
-        client.email,
-        this.branchName(client.branchId),
-      ].some((value) => normalize(value).includes(query)),
-    );
-  });
+  protected readonly filteredClients = computed(() =>
+    this.clients().filter((client) =>
+      matchesClient(client, this.branchName(client.branchId), this.search()),
+    ),
+  );
   protected readonly branches = signal<Branch[]>([]);
   protected readonly shift = signal<StaffShift | null>(null);
   protected readonly attendanceBranch = signal(0);

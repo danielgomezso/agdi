@@ -11,11 +11,6 @@ import { Branch, MembershipPackage } from './core/models';
       gap: 1rem;
       align-items: start;
     }
-    @media (min-width: 760px) {
-      :host:has(aside) {
-        grid-template-columns: minmax(0, 2fr) minmax(12rem, 1fr);
-      }
-    }
     aside {
       border-top: 0.25rem solid var(--brand-accent);
     }

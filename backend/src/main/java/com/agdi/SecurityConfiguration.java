@@ -21,6 +21,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -53,7 +54,7 @@ class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, AccountRepository accounts, JwtDecoder decoder) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AccountRepository accounts, ClientProfileRepository clients, JwtDecoder decoder) {
         return http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -62,7 +63,12 @@ class SecurityConfiguration {
                                 "/api/auth/registration-packages").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/profile", "/api/billing").authenticated()
+                        .requestMatchers("/api/**").access((authentication, context) -> {
+                            Object principal = authentication.get().getPrincipal();
+                            return new AuthorizationDecision(principal instanceof Actor actor &&
+                                    (actor.role() != Role.CLIENT || !clients.existsByUserIdAndOverdueOverride(actor.id(), OverdueOverride.ENFORCED)));
+                        })
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(resource -> resource.jwt(jwt -> jwt.decoder(decoder)
                         .jwtAuthenticationConverter(token -> {

@@ -110,17 +110,10 @@ export interface MembershipPackage {
   currencyCode: string;
 }
 
-export interface LandingTheme {
-  accent: string;
-  dark: string;
-  light: string;
-}
-
 export interface LandingContent {
   gymName: string;
   hero: { title: string; description: string };
   heroImages?: string | null;
-  theme?: { [Key in keyof LandingTheme]: string | null } | null;
   about: { title: string; description: string };
   buttons: { plans: string; branches: string; portal: string };
   demoNotice: string;
@@ -134,7 +127,7 @@ export interface LandingContent {
   contact?: { email: string | null; instagramUrl: string | null; facebookUrl: string | null };
 }
 
-export type MembershipStatus = 'ACTIVE' | 'OVERDUE' | 'INACTIVE';
+export type MembershipStatus = 'ACTIVE' | 'OVERDUE' | 'SUSPENDED' | 'INACTIVE';
 export type OverdueOverride = 'AUTOMATIC' | 'WAIVED' | 'ENFORCED';
 export type PaymentMethod = 'CASH' | 'CARD' | 'BANK_TRANSFER' | 'SINPE_MOBILE';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED';

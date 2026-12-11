@@ -5,7 +5,6 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { DemoAccountId } from './demo-data';
 import { DemoStore } from './demo-store';
-import { defaultLandingTheme, landingTheme } from './landing-design';
 import {
   Billing,
   Booking,
@@ -55,8 +54,6 @@ export class GymApi {
   private readonly injector = inject(Injector);
   private readonly sessions = inject(SessionStore);
   private readonly pendingBilling = new WeakMap<object, Promise<Billing>>();
-  private readonly theme = signal(defaultLandingTheme);
-  readonly vidaTheme = this.theme.asReadonly();
   readonly useMock = environment.useMock;
 
   private async request<T>(
@@ -84,7 +81,12 @@ export class GymApi {
         billing = this.billing().finally(() => this.pendingBilling.delete(session));
         this.pendingBilling.set(session, billing);
       }
-      if ((await billing).status === 'OVERDUE') {
+      const { status } = await billing;
+      if (status === 'SUSPENDED')
+        throw new Error(
+          'Tu cuenta ha sido suspendida. Comunícate con administración o acércate a tu sede.',
+        );
+      if (status === 'OVERDUE') {
         throw new Error('Tu membresía tiene un pago pendiente');
       }
     }
@@ -98,7 +100,6 @@ export class GymApi {
   resetDemo(): void {
     if (this.useMock) {
       this.injector.get(DemoStore).reset();
-      this.theme.set(defaultLandingTheme);
     }
   }
 
@@ -245,10 +246,8 @@ export class GymApi {
     );
   }
 
-  async landing() {
-    const content = await this.request<LandingContent>('GET', '/landing', (demo) => demo.landing());
-    this.theme.set(landingTheme(content.theme));
-    return content;
+  landing() {
+    return this.request<LandingContent>('GET', '/landing', (demo) => demo.landing());
   }
 
   branches() {
@@ -321,7 +320,7 @@ export class GymApi {
   }
 
   changeRequests(admin = false) {
-    return this.request<ChangeRequest[]>(
+    return this.memberRequest<ChangeRequest[]>(
       'GET',
       admin ? '/admin/change-requests' : '/change-requests',
       (demo) => demo.changeRequests(admin),
@@ -440,7 +439,7 @@ export class GymApi {
   }
 
   measurements(clientId: number) {
-    return this.request<Measurement[]>('GET', `/clients/${clientId}/measurements`, (demo) =>
+    return this.memberRequest<Measurement[]>('GET', `/clients/${clientId}/measurements`, (demo) =>
       demo.measurements(clientId),
     );
   }

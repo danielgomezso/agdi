@@ -18,6 +18,12 @@
   background: var(--vida-white);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -398,8 +404,8 @@ app-operation-feedback:has(.feedback) {
 }
 
 .landing-hero {
-  background: var(--vida-charcoal);
-  color: var(--vida-white);
+  background: var(--brand-card);
+  color: var(--brand-text);
 }
 .landing-layout {
   display: grid;
@@ -412,7 +418,7 @@ app-operation-feedback:has(.feedback) {
 }
 
 .landing-hero .action:focus-visible {
-  outline-color: var(--vida-white);
+  outline-color: var(--brand-text);
 }
 .public-details .card-grid + h2 {
   margin-top: 2rem;

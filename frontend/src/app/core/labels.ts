@@ -22,6 +22,7 @@ export const roleLabels: Record<Role, string> = {
 export const membershipLabels: Record<MembershipStatus, string> = {
   ACTIVE: 'Al día',
   OVERDUE: 'Morosa',
+  SUSPENDED: 'Suspendida',
   INACTIVE: 'Inactiva',
 };
 

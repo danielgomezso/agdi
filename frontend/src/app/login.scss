@@ -4,10 +4,6 @@
   gap: 1rem;
   align-items: start;
   padding-block: clamp(1.5rem, 5vw, 4rem);
-
-  &.registering {
-    width: min(100%, 64rem);
-  }
 }
 
 .login-card,

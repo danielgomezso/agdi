@@ -52,6 +52,7 @@ export class Portal {
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   protected readonly views = portalViews;
   protected readonly activeView = computed(() => {
+    if (this.accountRestricted()) return 'membership';
     const view = this.query().get('view');
     return this.views.find(({ id }) => id === view)?.id ?? 'branch';
   });
@@ -60,7 +61,6 @@ export class Portal {
   protected readonly saveOperation = new Operation();
   protected readonly slotsOperation = new Operation();
   protected readonly clientName = signal('');
-  protected readonly membershipFeedback = new Operation();
   protected readonly today = today();
   protected readonly bookingDate = signal(this.today);
   protected readonly selectedBranch = signal(0);
@@ -87,7 +87,8 @@ export class Portal {
   protected readonly homeBranch = computed(() =>
     this.branches().find((branch) => branch.id === this.profile()?.branchId),
   );
-  protected readonly overdue = computed(() => this.billing()?.status === 'OVERDUE');
+  protected readonly suspended = computed(() => this.billing()?.status === 'SUSPENDED');
+  private readonly overdue = computed(() => this.billing()?.status === 'OVERDUE');
   protected readonly accountRestricted = computed(
     () => this.overdue() || Boolean(this.billing()?.restricted),
   );
@@ -157,7 +158,6 @@ export class Portal {
         previousView = view;
       }
     });
-    void this.api.landing().catch(() => undefined);
     void this.load();
   }
 
@@ -165,30 +165,23 @@ export class Portal {
     await this.loadOperation.run(async () => {
       const [profile, billing] = await Promise.all([this.api.profile(), this.api.billing()]);
       this.billing.set(billing);
-      const overdue = this.overdue();
+      const restricted = this.accountRestricted();
       this.clientName.set(profile.firstName);
       const [branches, packages, reservations, changes, nutrition, exercises] = await Promise.all([
         this.api.branches(),
         this.api.packages(),
-        overdue ? [] : this.api.reservations(),
-        overdue ? [] : this.api.changeRequests(),
-        overdue ? { enabled: false } : this.api.ownNutrition(),
-        overdue ? [] : this.api.exercises(),
+        restricted ? [] : this.api.reservations(),
+        restricted ? [] : this.api.changeRequests(),
+        restricted ? { enabled: false } : this.api.ownNutrition(),
+        restricted ? [] : this.api.exercises(),
       ]);
       const [routines, measurements, plans, personalRoutine, rules] = await Promise.all([
-        overdue ? [] : this.api.routines(profile.id),
-        overdue ? [] : this.api.measurements(profile.id),
+        restricted ? [] : this.api.routines(profile.id),
+        restricted ? [] : this.api.measurements(profile.id),
         nutrition.enabled ? this.api.nutritionPlans(profile.id) : Promise.resolve(null),
-        overdue ? [] : this.api.personalRoutine(),
-        overdue ? [] : this.api.trainingRules(),
+        restricted ? [] : this.api.personalRoutine(),
+        restricted ? [] : this.api.trainingRules(),
       ]);
-      this.membershipFeedback.clear();
-      if (billing.restricted && billing.status !== 'OVERDUE') {
-        this.membershipFeedback.showNotice(
-          'Tu cuenta tiene restricciones. Contacta a administración para revisar tu membresía.',
-          'warning',
-        );
-      }
       this.branches.set(branches);
       this.packages.set(packages);
       this.reservations.set(reservations);
@@ -225,7 +218,6 @@ export class Portal {
     this.loadOperation.clear();
     this.saveOperation.clear();
     this.slotsOperation.clear();
-    this.membershipFeedback.clear();
   }
 
   protected setBranch(id: string): void {

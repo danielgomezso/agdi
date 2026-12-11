@@ -34,6 +34,11 @@
         @case ('billing') {
           <section class="card" aria-labelledby="payments-title">
             <h2 id="payments-title">{{ language.text('Control de pagos') }}</h2>
+            <app-client-search
+              [disabled]="operation.busy() || billingOperation.busy()"
+              [query]="billingQuery()"
+              (queryChange)="filterClients($event, true)"
+            />
             <p>
               {{
                 language.text(
@@ -130,38 +135,21 @@
                   </button>
                 </fieldset>
               </form>
-              <div class="actions">
+              <div class="actions billing-actions">
                 <button
                   type="button"
-                  class="action warning"
-                  [disabled]="
-                    operation.busy() ||
-                    item.billing.override === 'ENFORCED' ||
-                    item.billing.status === 'INACTIVE'
+                  class="action"
+                  [class.warning]="item.billing.status !== 'SUSPENDED'"
+                  [disabled]="operation.busy() || item.billing.status === 'INACTIVE'"
+                  (click)="
+                    setOverride(item.billing.status === 'SUSPENDED' ? 'AUTOMATIC' : 'ENFORCED')
                   "
-                  (click)="setOverride('ENFORCED')"
                 >
-                  {{ language.text('Bloquear cuenta') }}
-                </button>
-                <button
-                  type="button"
-                  class="action secondary"
-                  [disabled]="
-                    operation.busy() ||
-                    item.billing.override === 'WAIVED' ||
-                    item.billing.status === 'INACTIVE'
-                  "
-                  (click)="setOverride('WAIVED')"
-                >
-                  {{ language.text('Desbloquear cuenta') }}
-                </button>
-                <button
-                  type="button"
-                  class="action secondary"
-                  [disabled]="operation.busy() || item.billing.override === 'AUTOMATIC'"
-                  (click)="setOverride('AUTOMATIC')"
-                >
-                  {{ language.text('Volver a la regla mensual') }}
+                  {{
+                    language.text(
+                      item.billing.status === 'SUSPENDED' ? 'Reactivar cuenta' : 'Suspender cuenta'
+                    )
+                  }}
                 </button>
               </div>
             }
@@ -186,6 +174,7 @@
         @case ('requests') {
           <section class="card" aria-labelledby="review-title">
             <h2 id="review-title">{{ language.text('Solicitudes de cambio') }}</h2>
+            <app-client-search [(query)]="requestQuery" />
             <p role="status">
               {{ language.text(pendingRequests()) }}
               {{
@@ -195,7 +184,7 @@
               }}
             </p>
             <ul class="record-list">
-              @for (request of requests(); track request.id) {
+              @for (request of filteredRequests(); track request.id) {
                 <li>
                   <strong
                     >{{ language.text(requestTitle(request)) }} ·
@@ -232,6 +221,11 @@
           </section>
           <section class="card" aria-labelledby="nutrition-admin-title">
             <h2 id="nutrition-admin-title">{{ language.text('Disponibilidad de nutrición') }}</h2>
+            <app-client-search
+              [disabled]="operation.busy() || billingOperation.busy()"
+              [query]="nutritionQuery()"
+              (queryChange)="filterClients($event, false)"
+            />
             <label class="check">
               <input
                 #global
@@ -259,7 +253,7 @@
                 (change)="selectClient(nutritionClient.value)"
               >
                 <option value="0">{{ language.text('Selecciona un cliente') }}</option>
-                @for (item of clients(); track item.id) {
+                @for (item of nutritionClients(); track item.id) {
                   <option [value]="item.id">{{ item.firstName }} {{ item.lastName }}</option>
                 }
               </select>

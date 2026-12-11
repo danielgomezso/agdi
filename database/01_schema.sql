@@ -62,7 +62,7 @@ CREATE TABLE client_profiles (
     user_id BIGINT PRIMARY KEY,
     birth_date DATE NOT NULL,
     joined_on DATE NOT NULL,
-    membership_status VARCHAR(20) NOT NULL CHECK (membership_status IN ('ACTIVE', 'OVERDUE', 'INACTIVE')),
+    membership_status VARCHAR(20) NOT NULL CHECK (membership_status IN ('ACTIVE', 'OVERDUE', 'SUSPENDED', 'INACTIVE')),
     package_id BIGINT NOT NULL REFERENCES membership_packages (id),
     overdue_override VARCHAR(20) DEFAULT 'AUTOMATIC' NOT NULL CHECK (overdue_override IN ('AUTOMATIC', 'WAIVED', 'ENFORCED')),
     nutrition_enabled BOOLEAN,

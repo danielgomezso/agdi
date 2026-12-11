@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:agdi_test",
         "agdi.billing.cron=-",
         "agdi.demo.admin-password=local-test-admin-password",
         "agdi.demo.trainer-password=local-test-trainer-password",
@@ -224,6 +225,34 @@ class AgdiApplicationTests {
     }
 
     @Test
+    void keepsSuspendedAccountsReadOnlyUntilReactivation() throws Exception {
+        String email = "suspension@example.com";
+        long id = profileId(register(email, 1));
+        String admin = bearer(adminToken());
+        String base = "/api/admin/clients/" + id;
+        mvc.perform(put(base + "/overdue-override").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"ENFORCED\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUSPENDED"));
+        mvc.perform(post(base + "/payments").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"method\":\"CASH\"}"))
+                .andExpect(status().isCreated());
+        overdueJob.refreshMemberships();
+        assertThat(clients.findById(id).orElseThrow().membershipStatus).isEqualTo(MembershipStatus.SUSPENDED);
+
+        String client = bearer(login(email, "registered-client-password"));
+        mvc.perform(get("/api/profile").header(HttpHeaders.AUTHORIZATION, client)).andExpect(status().isOk());
+        mvc.perform(get("/api/billing").header(HttpHeaders.AUTHORIZATION, client))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.restricted").value(true));
+        for (String path : List.of("/api/reservations", "/api/profile/personal-routine", "/api/features/nutrition")) {
+            mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, client)).andExpect(status().isForbidden());
+        }
+        mvc.perform(put(base + "/overdue-override").header(HttpHeaders.AUTHORIZATION, admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"AUTOMATIC\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"));
+        mvc.perform(get("/api/reservations").header(HttpHeaders.AUTHORIZATION, client)).andExpect(status().isOk());
+    }
+
+    @Test
     void honorsSchedulesAndExceptionClosureAndSerializesTheLastSlot() throws Exception {
         String admin = adminToken();
         String availability = """
@@ -401,13 +430,12 @@ class AgdiApplicationTests {
     }
 
     @Test
-    void publishesCarouselImagesAndThemeFromTheLandingEditor() throws Exception {
+    void publishesCarouselImagesWithFixedBrandColors() throws Exception {
         String admin = bearer(adminToken());
         String entries = "/api/admin/landing/entries";
         String images = "brand/training.jpg | Strength training\nhttps://example.com/cardio.jpg | Cardio training";
         String payload = new tools.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
-                "hero_images", images, "theme_accent", "#4ade80",
-                "theme_dark", "#202020", "theme_light", "#fefefe"));
+                "hero_images", images));
 
         try {
             mvc.perform(put(entries).header(HttpHeaders.AUTHORIZATION, admin)
@@ -417,14 +445,10 @@ class AgdiApplicationTests {
                     .andExpect(status().isOk()).andExpect(jsonPath("$.value").value(images));
             mvc.perform(get("/api/landing")).andExpect(status().isOk())
                     .andExpect(jsonPath("$.heroImages").value(images))
-                    .andExpect(jsonPath("$.theme.accent").value("#4ade80"))
-                    .andExpect(jsonPath("$.theme.dark").value("#202020"))
-                    .andExpect(jsonPath("$.theme.light").value("#fefefe"));
+                    .andExpect(jsonPath("$.theme").doesNotExist());
         } finally {
-            for (String key : List.of("hero_images", "theme_accent", "theme_dark", "theme_light")) {
-                mvc.perform(delete(entries + "/" + key).header(HttpHeaders.AUTHORIZATION, admin))
-                        .andExpect(status().isNoContent());
-            }
+            mvc.perform(delete(entries + "/hero_images").header(HttpHeaders.AUTHORIZATION, admin))
+                    .andExpect(status().isNoContent());
         }
     }
 

@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 interface ClientProfileRepository extends JpaRepository<ClientProfile, Long> {
+    boolean existsByUserIdAndOverdueOverride(Long userId, OverdueOverride override);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select client from ClientProfile client where client.userId = :id")
     Optional<ClientProfile> lockById(@Param("id") Long id);

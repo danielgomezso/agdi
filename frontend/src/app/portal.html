@@ -18,34 +18,35 @@
 
   @if (profile(); as client) {
     @if (billing(); as membership) {
-      <app-operation-feedback [operation]="membershipFeedback" />
+      @if (!accountRestricted()) {
+        <nav class="portal-navigation" [attr.aria-label]="language.text('Secciones de mi cuenta')">
+          @for (view of views; track view.id) {
+            <a
+              [routerLink]="[]"
+              [queryParams]="{ view: view.id === 'branch' ? null : view.id }"
+              [attr.aria-current]="activeView() === view.id ? 'page' : null"
+              >{{ language.text(view.label) }}</a
+            >
+          }
+        </nav>
+      }
 
-      <nav class="portal-navigation" [attr.aria-label]="language.text('Secciones de mi cuenta')">
-        @for (view of views; track view.id) {
-          <a
-            [routerLink]="[]"
-            [queryParams]="{ view: view.id === 'branch' ? null : view.id }"
-            [attr.aria-current]="activeView() === view.id ? 'page' : null"
-            >{{ language.text(view.label) }}</a
-          >
-        }
-      </nav>
-
-      @if (overdue()) {
+      @if (accountRestricted()) {
         <aside class="overdue-banner" role="status">
-          <strong>{{ language.text('Tu membresía tiene un pago pendiente') }}</strong>
+          <strong>{{
+            language.text(
+              suspended() ? 'Tu cuenta ha sido suspendida' : 'Tu membresía tiene un pago pendiente'
+            )
+          }}</strong>
           <p>
             {{
               language.text(
-                'Acércate a tu sede más cercana para regularizar tu pago y volver a acceder a tus rutinas, plan nutricional y reservas.'
+                suspended()
+                  ? 'Comunícate con administración o acércate a tu sede.'
+                  : 'Acércate a tu sede más cercana para regularizar tu pago y volver a acceder a tus rutinas, plan nutricional y reservas.'
               )
             }}
           </p>
-          @if (activeView() !== 'membership') {
-            <a [routerLink]="[]" [queryParams]="{ view: 'membership' }">{{
-              language.text('Ver mi ficha y estado de cuenta')
-            }}</a>
-          }
         </aside>
       } @else {
         <div class="dashboard-grid" [hidden]="activeView() !== 'branch'">
@@ -449,7 +450,7 @@
           </ul>
         </section>
 
-        @if (!overdue()) {
+        @if (!accountRestricted()) {
           <section class="card wide" aria-labelledby="measurements-title">
             <h2 id="measurements-title">{{ language.text('Mis mediciones') }}</h2>
             <h3>{{ language.text('Peso (kg)') }}</h3>
@@ -487,7 +488,7 @@
         }
       </div>
 
-      @if (!overdue()) {
+      @if (!accountRestricted()) {
         <div class="dashboard-grid" [hidden]="activeView() !== 'nutrition'">
           @if (plans(); as nutrition) {
             <section class="card wide" aria-labelledby="nutrition-title">
