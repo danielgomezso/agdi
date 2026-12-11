@@ -1,6 +1,12 @@
 # Diagrama Entidad-Relación de AGDI
 
-El esquema completo, las restricciones, los índices y las claves están en [`01_schema.sql`](01_schema.sql). Las dos referencias de destino de una solicitud representan tipos alternativos de cambio.
+El esquema completo, las restricciones, los índices y las claves están en [`01_schema.sql`](01_schema.sql). El diagrama completo presenta las 20 tablas, 132 columnas y 26 claves foráneas. Las dos referencias de destino de una solicitud representan tipos alternativos de cambio.
+
+[Ver el ERD en SVG](erd-diagram.svg) · [Descargar el PNG en alta resolución](erd-diagram.png)
+
+![Diagrama entidad–relación de AGDI](erd-diagram.svg)
+
+## Vista rápida de las relaciones
 
 ```mermaid
 erDiagram

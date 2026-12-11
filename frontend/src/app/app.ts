@@ -1,6 +1,6 @@
-import { ThemeService } from './core/theme.service';
-import { TranslationService } from './core/translation.service';
-import { OperationFeedback } from './core/operation-feedback';
+import { ThemeService } from './core/theme/theme.service';
+import { TranslationService } from './core/i18n/translation.service';
+import { OperationFeedback } from './shared/components/operation-feedback';
 import { Component, computed, effect, DestroyRef, inject } from '@angular/core';
 import {
   NavigationStart,
@@ -10,9 +10,9 @@ import {
   RouterOutlet,
   isActive,
 } from '@angular/router';
-import { GymApi, Operation } from './core/gym-api';
-import { roleLabels } from './core/labels';
-import { homeFor, SessionStore } from './core/session';
+import { GymApi, Operation } from './core/services/gym-api';
+import { roleLabels } from './core/i18n/labels';
+import { homeFor, SessionStore } from './core/services/session';
 
 @Component({
   imports: [OperationFeedback, RouterLink, RouterLinkActive, RouterOutlet],

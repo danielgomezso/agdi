@@ -1,9 +1,10 @@
 import { Routes } from '@angular/router';
-import { roleGuard } from './core/session';
-import { Login } from './login';
-import { Portal } from './portal';
-import { Landing } from './public-pages';
-import { Staff } from './staff';
+import { roleGuard } from './core/guards/role.guard';
+import { Login } from './features/auth/login';
+import { Portal } from './features/client-portal/portal';
+import { Landing } from './features/landing/public-pages';
+import { trainerPortalRoute } from './features/trainer-portal/trainer-portal.route';
+import { nutritionistPortalRoute } from './features/nutritionist-portal/nutritionist-portal.route';
 
 export const routes: Routes = [
   { path: '', component: Landing, title: 'Vida Fitness' },
@@ -23,24 +24,12 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    loadComponent: () => import('./administration').then((module) => module.Administration),
+    loadComponent: () => import('./features/admin-panel/administration').then((module) => module.Administration),
     title: 'Administración | AGDI',
     canActivate: [roleGuard],
     data: { roles: ['ADMIN'] },
   },
-  {
-    path: 'staff/training',
-    component: Staff,
-    title: 'Entrenamiento | AGDI',
-    canActivate: [roleGuard],
-    data: { roles: ['TRAINER'] },
-  },
-  {
-    path: 'staff/nutrition',
-    component: Staff,
-    title: 'Nutrición | AGDI',
-    canActivate: [roleGuard],
-    data: { roles: ['NUTRITIONIST'] },
-  },
+  trainerPortalRoute,
+  nutritionistPortalRoute,
   { path: '**', redirectTo: '' },
 ];
