@@ -31,7 +31,20 @@ export class Staff {
   private readonly api = inject(GymApi);
   protected readonly trainer = inject(SessionStore).role() === 'TRAINER';
   protected readonly profile = signal<Profile | null>(null);
-  protected readonly clients = signal<StaffClient[]>([]);
+  protected readonly clients = signal<(StaffClient & Pick<Profile, 'email' | 'branchId'>)[]>([]);
+  protected readonly search = signal('');
+  protected readonly filteredClients = computed(() => {
+    const normalize = (value: string) =>
+      value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const query = normalize(this.search().trim());
+    return this.clients().filter((client) =>
+      [
+        `${client.firstName} ${client.lastName}`,
+        client.email,
+        this.branchName(client.branchId),
+      ].some((value) => normalize(value).includes(query)),
+    );
+  });
   protected readonly branches = signal<Branch[]>([]);
   protected readonly shift = signal<StaffShift | null>(null);
   protected readonly attendanceBranch = signal(0);
@@ -77,16 +90,23 @@ export class Staff {
 
   protected load(): Promise<void> {
     return this.loadOperation.run(async () => {
-      const [profile, clients, branches, exercises, rules] = await Promise.all([
+      const [profile, clients, directory, branches, exercises, rules] = await Promise.all([
         this.api.profile(),
         this.api.staffClients(),
+        this.api.clients(),
         this.api.branches(),
         this.trainer ? this.api.exercises() : Promise.resolve([]),
         this.trainer ? this.api.trainingRules() : Promise.resolve([]),
       ]);
       this.attendanceBranch.set(profile.branchIds[0] ?? 0);
       this.profile.set(profile);
-      this.clients.set(clients);
+      const profiles = new Map(directory.map((client) => [client.id, client]));
+      this.clients.set(
+        clients.map((client) => {
+          const entry = profiles.get(client.id);
+          return { ...client, email: entry?.email ?? '', branchId: entry?.branchId ?? null };
+        }),
+      );
       this.branches.set(branches);
       this.exercises.set(exercises);
       this.rules.set(rules.filter(({ code }) => code === 'REST' || code === 'WARM_UP'));

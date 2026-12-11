@@ -1,4 +1,4 @@
-import { socialLink } from './social-link';
+import { SessionStore } from './session';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, Injector, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -53,9 +53,9 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 export class GymApi {
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
+  private readonly sessions = inject(SessionStore);
+  private readonly pendingBilling = new WeakMap<object, Promise<Billing>>();
   private readonly theme = signal(defaultLandingTheme);
-  private readonly instagram = signal<string | null>(null);
-  readonly instagramUrl = this.instagram.asReadonly();
   readonly vidaTheme = this.theme.asReadonly();
   readonly useMock = environment.useMock;
 
@@ -69,6 +69,26 @@ export class GymApi {
     return firstValueFrom(
       this.http.request<T>(method, `${environment.apiBaseUrl}${path}`, { body, timeout: 15_000 }),
     );
+  }
+
+  private async memberRequest<T>(
+    method: Method,
+    path: string,
+    mock: (demo: DemoStore) => T | Promise<T>,
+    body?: unknown,
+  ): Promise<T> {
+    const session = this.sessions.current();
+    if (session?.role === 'CLIENT') {
+      let billing = this.pendingBilling.get(session);
+      if (!billing) {
+        billing = this.billing().finally(() => this.pendingBilling.delete(session));
+        this.pendingBilling.set(session, billing);
+      }
+      if ((await billing).status === 'OVERDUE') {
+        throw new Error('Tu membresía tiene un pago pendiente');
+      }
+    }
+    return this.request(method, path, mock, body);
   }
 
   initializeDemo(): void {
@@ -100,7 +120,12 @@ export class GymApi {
   }
 
   updateProfile(input: PersonInput) {
-    return this.request<Profile>('PUT', '/profile', (demo) => demo.updateProfile(input), input);
+    return this.memberRequest<Profile>(
+      'PUT',
+      '/profile',
+      (demo) => demo.updateProfile(input),
+      input,
+    );
   }
 
   clients() {
@@ -222,7 +247,6 @@ export class GymApi {
 
   async landing() {
     const content = await this.request<LandingContent>('GET', '/landing', (demo) => demo.landing());
-    this.instagram.set(socialLink(content.contact?.instagramUrl, 'instagram.com'));
     this.theme.set(landingTheme(content.theme));
     return content;
   }
@@ -270,7 +294,7 @@ export class GymApi {
   }
 
   slots(branchId: number, weekOf: string) {
-    return this.request<SlotWeek>(
+    return this.memberRequest<SlotWeek>(
       'GET',
       `/branches/${branchId}/slots?weekOf=${encodeURIComponent(weekOf)}`,
       (demo) => demo.week(branchId, weekOf),
@@ -278,15 +302,20 @@ export class GymApi {
   }
 
   reservations() {
-    return this.request<Reservation[]>('GET', '/reservations', (demo) => demo.reservations());
+    return this.memberRequest<Reservation[]>('GET', '/reservations', (demo) => demo.reservations());
   }
 
   book(input: Booking) {
-    return this.request<Reservation>('POST', '/reservations', (demo) => demo.book(input), input);
+    return this.memberRequest<Reservation>(
+      'POST',
+      '/reservations',
+      (demo) => demo.book(input),
+      input,
+    );
   }
 
   cancelReservation(id: number) {
-    return this.request<void>('DELETE', `/reservations/${id}`, (demo) =>
+    return this.memberRequest<void>('DELETE', `/reservations/${id}`, (demo) =>
       demo.cancelReservation(id),
     );
   }
@@ -300,7 +329,7 @@ export class GymApi {
   }
 
   submitChange(input: ChangeInput) {
-    return this.request<ChangeRequest>(
+    return this.memberRequest<ChangeRequest>(
       'POST',
       '/change-requests',
       (demo) => demo.submitChange(input),
@@ -318,17 +347,19 @@ export class GymApi {
   }
 
   exercises() {
-    return this.request<Exercise[]>('GET', '/exercises', (demo) => demo.exercises());
+    return this.memberRequest<Exercise[]>('GET', '/exercises', (demo) => demo.exercises());
   }
 
   routines(clientId: number) {
-    return this.request<Routine[]>('GET', `/clients/${clientId}/routines`, (demo) =>
+    return this.memberRequest<Routine[]>('GET', `/clients/${clientId}/routines`, (demo) =>
       demo.routines(clientId),
     );
   }
 
   trainingRules() {
-    return this.request<TrainingRule[]>('GET', '/training-rules', (demo) => demo.trainingRules());
+    return this.memberRequest<TrainingRule[]>('GET', '/training-rules', (demo) =>
+      demo.trainingRules(),
+    );
   }
 
   saveTrainingRule(code: string, input: TrainingRuleInput) {
@@ -345,13 +376,13 @@ export class GymApi {
   }
 
   personalRoutine() {
-    return this.request<PersonalRoutineDay[]>('GET', '/profile/personal-routine', (demo) =>
+    return this.memberRequest<PersonalRoutineDay[]>('GET', '/profile/personal-routine', (demo) =>
       demo.personalRoutine(),
     );
   }
 
   savePersonalRoutine(day: number, exercises: string) {
-    return this.request<PersonalRoutineDay>(
+    return this.memberRequest<PersonalRoutineDay>(
       'PUT',
       `/profile/personal-routine/${day}`,
       (demo) => demo.savePersonalRoutine(day, exercises),
@@ -369,7 +400,7 @@ export class GymApi {
   }
 
   ownNutrition() {
-    return this.request<{ enabled: boolean }>('GET', '/features/nutrition', (demo) =>
+    return this.memberRequest<{ enabled: boolean }>('GET', '/features/nutrition', (demo) =>
       demo.nutritionAccess(),
     );
   }
@@ -392,8 +423,10 @@ export class GymApi {
   }
 
   nutritionPlans(clientId: number) {
-    return this.request<NutritionPlan[]>('GET', `/clients/${clientId}/nutrition-plans`, (demo) =>
-      demo.nutritionPlans(clientId),
+    return this.memberRequest<NutritionPlan[]>(
+      'GET',
+      `/clients/${clientId}/nutrition-plans`,
+      (demo) => demo.nutritionPlans(clientId),
     );
   }
 

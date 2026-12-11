@@ -23,7 +23,26 @@
         [attr.aria-label]="language.text('Tema oscuro')"
         (click)="theme.toggle()"
       >
-        {{ theme.current() === 'dark' ? '☀️' : '🌙' }}
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          @if (theme.current() === 'dark') {
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+            />
+          } @else {
+            <path d="M20.8 14.1A9 9 0 0 1 9.9 3.2a9 9 0 1 0 10.9 10.9Z" />
+          }
+        </svg>
       </button>
       <div class="language-options" role="group" [attr.aria-label]="language.text('Idioma')">
         <button
@@ -77,11 +96,6 @@
 <main><router-outlet /></main>
 
 <footer>
-  @if (onLanding() && instagramUrl(); as instagram) {
-    <a [href]="instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-      <app-instagram-icon />
-    </a>
-  }
   <div class="platform-seal">
     <img src="brand/agdi-mark.png" alt="" width="26" height="26" />
     <span>Powered by AGDI</span>

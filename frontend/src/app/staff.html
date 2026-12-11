@@ -128,8 +128,40 @@
       <h2 id="staff-clients-title">
         {{ language.text(trainer ? 'Clientes de tus sedes' : 'Clientes con nutrición habilitada') }}
       </h2>
+      <div class="client-search" role="search">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="10" r="6.5" />
+          <path d="m15 15 5 5" />
+        </svg>
+        <input
+          #filter
+          type="search"
+          [value]="search()"
+          (input)="search.set(filter.value)"
+          [attr.aria-label]="language.text('Buscar clientes')"
+          [placeholder]="language.text('Buscar por nombre, correo o sede')"
+        />
+        @if (search()) {
+          <button
+            class="action secondary small"
+            type="button"
+            (click)="search.set(''); filter.focus()"
+          >
+            {{ language.text('Limpiar') }}
+          </button>
+        }
+      </div>
       <ul class="staff-clients">
-        @for (item of clients(); track item.id) {
+        @for (item of filteredClients(); track item.id) {
           <li>
             <button
               class="action secondary staff-client"
@@ -157,9 +189,11 @@
           <li>
             {{
               language.text(
-                trainer
-                  ? 'Tus sedes aún no tienen clientes registrados.'
-                  : 'Tus sedes aún no tienen clientes con nutrición habilitada.'
+                search().trim()
+                  ? 'No hay clientes que coincidan con la búsqueda.'
+                  : trainer
+                    ? 'Tus sedes aún no tienen clientes registrados.'
+                    : 'Tus sedes aún no tienen clientes con nutrición habilitada.'
               )
             }}
           </li>

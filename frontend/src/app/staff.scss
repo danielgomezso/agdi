@@ -52,3 +52,17 @@
 .meal-schedule {
   white-space: pre-wrap;
 }
+
+.client-search {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+}

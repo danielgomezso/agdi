@@ -87,7 +87,10 @@ export class Portal {
   protected readonly homeBranch = computed(() =>
     this.branches().find((branch) => branch.id === this.profile()?.branchId),
   );
-  protected readonly accountRestricted = computed(() => Boolean(this.billing()?.restricted));
+  protected readonly overdue = computed(() => this.billing()?.status === 'OVERDUE');
+  protected readonly accountRestricted = computed(
+    () => this.overdue() || Boolean(this.billing()?.restricted),
+  );
   protected readonly packages = signal<MembershipPackage[]>([]);
   protected readonly reservations = signal<Reservation[]>([]);
   protected readonly changes = signal<ChangeRequest[]>([]);
@@ -162,21 +165,22 @@ export class Portal {
     await this.loadOperation.run(async () => {
       const [profile, billing] = await Promise.all([this.api.profile(), this.api.billing()]);
       this.billing.set(billing);
+      const overdue = this.overdue();
       this.clientName.set(profile.firstName);
       const [branches, packages, reservations, changes, nutrition, exercises] = await Promise.all([
         this.api.branches(),
         this.api.packages(),
-        this.api.reservations(),
-        this.api.changeRequests(),
-        this.api.ownNutrition(),
-        this.api.exercises(),
+        overdue ? [] : this.api.reservations(),
+        overdue ? [] : this.api.changeRequests(),
+        overdue ? { enabled: false } : this.api.ownNutrition(),
+        overdue ? [] : this.api.exercises(),
       ]);
       const [routines, measurements, plans, personalRoutine, rules] = await Promise.all([
-        this.api.routines(profile.id),
-        this.api.measurements(profile.id),
+        overdue ? [] : this.api.routines(profile.id),
+        overdue ? [] : this.api.measurements(profile.id),
         nutrition.enabled ? this.api.nutritionPlans(profile.id) : Promise.resolve(null),
-        this.api.personalRoutine(),
-        this.api.trainingRules(),
+        overdue ? [] : this.api.personalRoutine(),
+        overdue ? [] : this.api.trainingRules(),
       ]);
       this.membershipFeedback.clear();
       if (billing.restricted && billing.status !== 'OVERDUE') {

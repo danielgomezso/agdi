@@ -1,4 +1,3 @@
-import { InstagramIcon } from './instagram-icon';
 import { ThemeService } from './core/theme.service';
 import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
@@ -16,7 +15,7 @@ import { roleLabels } from './core/labels';
 import { homeFor, SessionStore } from './core/session';
 
 @Component({
-  imports: [InstagramIcon, OperationFeedback, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [OperationFeedback, RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-root',
   host: {
     '[style.--vida-green]': 'vidaTheme().accent',
@@ -33,7 +32,6 @@ export class App {
   private readonly sessions = inject(SessionStore);
   private readonly router = inject(Router);
   protected readonly useMock = this.api.useMock;
-  protected readonly instagramUrl = this.api.instagramUrl;
   protected readonly vidaTheme = this.api.vidaTheme;
   protected readonly onLanding = isActive('/', this.router, {
     paths: 'exact',

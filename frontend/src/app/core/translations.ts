@@ -17,6 +17,13 @@ const englishMessages: Readonly<Record<string, string>> = {
   Contacto: 'Contact',
   Instagram: 'Instagram',
   f: 'f',
+  'Buscar clientes': 'Search clients',
+  'Buscar por nombre, correo o sede': 'Search by name, email or branch',
+  Limpiar: 'Clear',
+  'No hay clientes que coincidan con la búsqueda.': 'No clients match your search.',
+  'Ver mi ficha y estado de cuenta': 'View my profile and account statement',
+  'Acércate a tu sede más cercana para regularizar tu pago y volver a acceder a tus rutinas, plan nutricional y reservas.':
+    'Visit your nearest branch to settle your payment and regain access to your routines, nutrition plan and bookings.',
   Facebook: 'Facebook',
   Reintentar: 'Try again',
   'Cargando Vida Fitness…': 'Loading Vida Fitness…',

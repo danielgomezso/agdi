@@ -143,16 +143,6 @@ footer {
   color: var(--ink);
 }
 
-footer a {
-  display: inline-flex;
-  color: inherit;
-}
-
-:host:has(.login-page) footer .platform-seal,
-:host:has(.login-page) footer:not(:has(button)) {
-  display: none;
-}
-
 .navigation .register-link {
   color: var(--vida-charcoal);
 }

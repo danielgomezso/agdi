@@ -7,18 +7,6 @@
       <p class="branch-name">{{ language.text(branchName(client.branchId)) }}</p>
     }
   </div>
-  @if (billing()?.status === 'OVERDUE') {
-    <aside class="overdue-banner" role="alert">
-      <strong>{{ language.text('Tu membresía tiene un pago pendiente') }}</strong>
-      <p>
-        {{
-          language.text(
-            'Acércate a tu sede más cercana para realizar el pago pendiente y recuperar el acceso completo a reservas y ediciones.'
-          )
-        }}
-      </p>
-    </aside>
-  }
   @if (loadOperation.busy() && !profile()) {
     <p role="status">{{ language.text('Cargando tu portal…') }}</p>
   }
@@ -43,338 +31,360 @@
         }
       </nav>
 
-      <div class="dashboard-grid" [hidden]="activeView() !== 'branch'">
-        <section class="card wide" aria-labelledby="reserve-title">
-          <h2 id="reserve-title">{{ language.text('Mi sede y cupos') }}</h2>
-          @if (homeBranch(); as branch) {
-            @let open = branchStatus.isOpen(branch);
-            <p>
-              <strong>{{ branch.name }}</strong> ·
-              <span class="branch-status" [class.open]="open">{{
-                language.text(open ? 'Abierto' : 'Cerrado')
-              }}</span>
-            </p>
-            <p>{{ branch.address }}</p>
+      @if (overdue()) {
+        <aside class="overdue-banner" role="status">
+          <strong>{{ language.text('Tu membresía tiene un pago pendiente') }}</strong>
+          <p>
+            {{
+              language.text(
+                'Acércate a tu sede más cercana para regularizar tu pago y volver a acceder a tus rutinas, plan nutricional y reservas.'
+              )
+            }}
+          </p>
+          @if (activeView() !== 'membership') {
+            <a [routerLink]="[]" [queryParams]="{ view: 'membership' }">{{
+              language.text('Ver mi ficha y estado de cuenta')
+            }}</a>
           }
-          <form (submit)="book($event)">
-            <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
-              <label
-                >{{ language.text('Sede') }}
-                <select
-                  #branch
-                  [value]="selectedBranch()"
-                  [disabled]="slotsOperation.busy()"
-                  (change)="setBranch(branch.value)"
-                >
-                  @for (item of branches(); track item.id) {
-                    <option [value]="item.id" [selected]="item.id === selectedBranch()">
-                      {{ language.text(item.name) }}
-                    </option>
-                  }
-                </select>
-              </label>
-              <div
-                class="actions week-navigation"
-                [attr.aria-label]="language.text('Navegar por semanas')"
-              >
-                <button
-                  class="action small secondary"
-                  type="button"
-                  [disabled]="weekStart() <= today || slotsOperation.busy()"
-                  (click)="shiftWeek(-1)"
-                >
-                  {{ language.text('Semana anterior') }}
-                </button>
-                <button
-                  class="action small secondary"
-                  type="button"
-                  [disabled]="slotsOperation.busy()"
-                  (click)="shiftWeek(1)"
-                >
-                  {{ language.text('Semana siguiente') }}
-                </button>
-              </div>
-              <div
-                class="week-days"
-                role="group"
-                [attr.aria-label]="language.text('Calendario semanal de reservas')"
-              >
-                @for (day of calendarDays(); track day.date) {
-                  <button
-                    class="action"
-                    type="button"
-                    [class.secondary]="bookingDate() !== day.date"
-                    [attr.aria-pressed]="bookingDate() === day.date"
-                    [disabled]="day.date < today || slotsOperation.busy()"
-                    (click)="setDate(day.date)"
+        </aside>
+      } @else {
+        <div class="dashboard-grid" [hidden]="activeView() !== 'branch'">
+          <section class="card wide" aria-labelledby="reserve-title">
+            <h2 id="reserve-title">{{ language.text('Mi sede y cupos') }}</h2>
+            @if (homeBranch(); as branch) {
+              @let open = branchStatus.isOpen(branch);
+              <p>
+                <strong>{{ branch.name }}</strong> ·
+                <span class="branch-status" [class.open]="open">{{
+                  language.text(open ? 'Abierto' : 'Cerrado')
+                }}</span>
+              </p>
+              <p>{{ branch.address }}</p>
+            }
+            <form (submit)="book($event)">
+              <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
+                <label
+                  >{{ language.text('Sede') }}
+                  <select
+                    #branch
+                    [value]="selectedBranch()"
+                    [disabled]="slotsOperation.busy()"
+                    (change)="setBranch(branch.value)"
                   >
-                    <strong>{{ language.text(day.label) }}</strong><time [attr.datetime]="day.date"
-                      >{{ day.date.slice(8) }}/{{ day.date.slice(5, 7) }}</time
-                    >
-                    @if (!accountRestricted() && !slotsOperation.busy() && day.date >= today) {
-                      <span
-                        >{{ day.count }}
-                        {{ language.text(day.count === 1 ? 'horario' : 'horarios') }}</span
-                      >
+                    @for (item of branches(); track item.id) {
+                      <option [value]="item.id" [selected]="item.id === selectedBranch()">
+                        {{ language.text(item.name) }}
+                      </option>
                     }
-                  </button>
-                }
-              </div>
-              <label
-                >{{ language.text('Horario') }}
-                <select
-                  #slot
-                  name="startsAt"
-                  [value]="selectedSlot()"
-                  required
-                  [disabled]="slotsOperation.busy()"
-                  (change)="selectedSlot.set(slot.value)"
+                  </select>
+                </label>
+                <div
+                  class="actions week-navigation"
+                  [attr.aria-label]="language.text('Navegar por semanas')"
                 >
-                  <option value="">
-                    {{
-                      language.text(
-                        slots().length ? 'Selecciona un horario' : 'Sin horarios disponibles'
-                      )
-                    }}
-                  </option>
-                  @for (item of slots(); track item.startsAt) {
-                    <option [value]="item.startsAt" [disabled]="item.remaining === 0">
+                  <button
+                    class="action small secondary"
+                    type="button"
+                    [disabled]="weekStart() <= today || slotsOperation.busy()"
+                    (click)="shiftWeek(-1)"
+                  >
+                    {{ language.text('Semana anterior') }}
+                  </button>
+                  <button
+                    class="action small secondary"
+                    type="button"
+                    [disabled]="slotsOperation.busy()"
+                    (click)="shiftWeek(1)"
+                  >
+                    {{ language.text('Semana siguiente') }}
+                  </button>
+                </div>
+                <div
+                  class="week-days"
+                  role="group"
+                  [attr.aria-label]="language.text('Calendario semanal de reservas')"
+                >
+                  @for (day of calendarDays(); track day.date) {
+                    <button
+                      class="action"
+                      type="button"
+                      [class.secondary]="bookingDate() !== day.date"
+                      [attr.aria-pressed]="bookingDate() === day.date"
+                      [disabled]="day.date < today || slotsOperation.busy()"
+                      (click)="setDate(day.date)"
+                    >
+                      <strong>{{ language.text(day.label) }}</strong><time
+                        [attr.datetime]="day.date"
+                        >{{ day.date.slice(8) }}/{{ day.date.slice(5, 7) }}</time
+                      >
+                      @if (!accountRestricted() && !slotsOperation.busy() && day.date >= today) {
+                        <span
+                          >{{ day.count }}
+                          {{ language.text(day.count === 1 ? 'horario' : 'horarios') }}</span
+                        >
+                      }
+                    </button>
+                  }
+                </div>
+                <label
+                  >{{ language.text('Horario') }}
+                  <select
+                    #slot
+                    name="startsAt"
+                    [value]="selectedSlot()"
+                    required
+                    [disabled]="slotsOperation.busy()"
+                    (change)="selectedSlot.set(slot.value)"
+                  >
+                    <option value="">
                       {{
                         language.text(
-                          '{0}–{1} ({2} cupos)',
-                          item.startsAt.slice(0, 5),
-                          item.endsAt.slice(0, 5),
-                          item.remaining
+                          slots().length ? 'Selecciona un horario' : 'Sin horarios disponibles'
                         )
                       }}
                     </option>
-                  }
-                </select>
-              </label>
-              <button
-                class="action"
-                type="submit"
-                [disabled]="!selectedSlot() || slotsOperation.busy()"
-              >
-                {{ language.text('Reservar') }}
-              </button>
-            </fieldset>
-          </form>
-          @if (slotsOperation.busy()) {
-            <p role="status">{{ language.text('Cargando horarios…') }}</p>
-          }
-          <app-operation-feedback [operation]="slotsOperation" />
-          @if (slotsOperation.failed()) {
-            <button class="action secondary" (click)="loadSlots()">
-              {{ language.text('Reintentar horarios') }}
-            </button>
-          }
-        </section>
-
-        <section class="card" aria-labelledby="reservations-title">
-          <h2 id="reservations-title">{{ language.text('Mis reservas') }}</h2>
-          <ul class="record-list">
-            @for (reservation of reservations(); track reservation.id) {
-              <li>
-                <strong>{{ reservation.date }} · {{ reservation.startsAt.slice(0, 5) }}</strong>
-                <p>
-                  {{ language.text(branchName(reservation.branchId)) }} ·
-                  {{ language.text(reservationLabels[reservation.status]) }}
-                </p>
-                @if (!accountRestricted() && canCancel(reservation)) {
-                  <button
-                    class="action secondary small"
-                    [disabled]="saveOperation.busy()"
-                    (click)="cancel(reservation.id)"
-                  >
-                    {{ language.text('Cancelar reserva') }}
-                  </button>
-                }
-              </li>
-            } @empty {
-              <li>{{ language.text('Aún no tienes reservas.') }}</li>
-            }
-          </ul>
-        </section>
-
-        <section class="card" aria-labelledby="change-title">
-          <h2 id="change-title">{{ language.text('Solicitudes de cambio') }}</h2>
-          <form (submit)="submitChange($event)">
-            <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
-              <div class="form-grid">
-                <label
-                  >{{ language.text('Tipo de cambio') }}
-                  <select
-                    #type
-                    [value]="requestType()"
-                    (change)="
-                      requestType.set(type.value === 'BRANCH' ? 'BRANCH' : 'MEMBERSHIP');
-                      target.value = ''
-                    "
-                  >
-                    <option value="BRANCH">{{ language.text('Sede') }}</option>
-                    <option value="MEMBERSHIP">{{ language.text('Plan') }}</option>
-                  </select>
-                </label>
-                <label
-                  >{{ language.text('Destino') }}
-                  <select #target name="targetId" required>
-                    <option value="">{{ language.text('Selecciona una opción') }}</option>
-                    @for (item of requestTargets(); track item.id) {
-                      <option [value]="item.id">{{ language.text(item.name) }}</option>
-                    }
-                  </select>
-                </label>
-              </div>
-              <label
-                >{{ language.text('Motivo') }}
-                <textarea name="details" required maxlength="1000" rows="2"></textarea>
-              </label>
-              <button class="action" type="submit">{{ language.text('Enviar solicitud') }}</button>
-            </fieldset>
-          </form>
-          <ul class="record-list">
-            @for (request of changes(); track request.id) {
-              <li>
-                {{ language.text(requestTitle(request)) }} ·
-                {{ language.text(requestLabels[request.status]) }} ·
-                {{ request.requestedOn }}
-              </li>
-            }
-          </ul>
-        </section>
-      </div>
-
-      <div class="dashboard-grid" [hidden]="activeView() !== 'routines'">
-        <section class="card wide" aria-labelledby="routine-title">
-          <h2 id="routine-title">{{ language.text('Mis rutinas') }}</h2>
-          <div class="actions" role="group" [attr.aria-label]="language.text('Tipo de rutina')">
-            <button
-              class="action"
-              type="button"
-              [class.secondary]="routineTab() !== 'assigned'"
-              [attr.aria-pressed]="routineTab() === 'assigned'"
-              (click)="clearFeedback(); routineTab.set('assigned')"
-            >
-              {{ language.text('Rutina asignada') }}
-            </button>
-            <button
-              class="action"
-              type="button"
-              [class.secondary]="routineTab() !== 'personal'"
-              [attr.aria-pressed]="routineTab() === 'personal'"
-              (click)="clearFeedback(); routineTab.set('personal')"
-            >
-              {{ language.text('Rutina personal') }}
-            </button>
-          </div>
-          <div
-            class="actions routine-days"
-            role="group"
-            [attr.aria-label]="language.text('Día de entrenamiento')"
-          >
-            @for (day of weekdays; track day; let index = $index) {
-              <button
-                class="action small"
-                [class.secondary]="routineDay() !== index + 1"
-                [attr.aria-pressed]="routineDay() === index + 1"
-                (click)="routineDay.set(index + 1)"
-              >
-                {{ language.text(day) }}
-              </button>
-            }
-          </div>
-          @if (routineTab() === 'assigned') {
-            @for (routine of assignments(); track routine.id) {
-              <h3>{{ language.text(routine.name) }}</h3>
-              <p>{{ language.text(routine.goal) }}</p>
-              <ul class="record-list">
-                @for (assignment of routine.exercises; track assignment.exerciseOrder) {
-                  <li>
-                    @let item = exercise(assignment.exerciseId);
-                    <strong>{{ language.text(item?.name ?? 'Ejercicio') }}</strong>
-                    <p>
-                      {{ language.text('{0} series', assignment.setCount) }}
-                      @if (assignment.repetitionCount) {
-                        {{ language.text('· {0} repeticiones', assignment.repetitionCount) }}
-                      }
-                      @if (assignment.durationSeconds) {
-                        {{ language.text('· {0} s de ejercicio', assignment.durationSeconds) }}
-                      }
-                      {{ language.text('· {0} s de descanso', assignment.restSeconds) }}
-                    </p>
-                    @if (item) {
-                      <p>
-                        <strong>{{ language.text('Equipo:') }}</strong>
-                        {{ language.text(item.equipment) }}
-                      </p>
-                      <p>
-                        <strong>{{ language.text('Paso a paso') }}</strong>
-                      </p>
-                      <ol class="exercise-steps">
-                        @for (step of exerciseSteps(item.instructions); track $index) {
-                          <li>{{ language.text(step) }}</li>
-                        }
-                      </ol>
-                    }
-                  </li>
-                } @empty {
-                  <li>{{ language.text('No hay ejercicios asignados para este día.') }}</li>
-                }
-              </ul>
-            } @empty {
-              <p>{{ language.text('Aún no tienes rutinas asignadas.') }}</p>
-            }
-            @if (rules().length) {
-              <h3>{{ language.text('Reglas generales') }}</h3>
-              <ul class="record-list">
-                @for (rule of rules(); track rule.code) {
-                  <li>
-                    <strong>{{ language.text(rule.title) }}</strong>
-                    <p class="training-instructions">{{ language.text(rule.instructions) }}</p>
-                    @if (rule.setRestSeconds != null && rule.exerciseRestSeconds != null) {
-                      <p>
+                    @for (item of slots(); track item.startsAt) {
+                      <option [value]="item.startsAt" [disabled]="item.remaining === 0">
                         {{
                           language.text(
-                            '{0} s entre series · {1} s entre ejercicios',
-                            rule.setRestSeconds,
-                            rule.exerciseRestSeconds
+                            '{0}–{1} ({2} cupos)',
+                            item.startsAt.slice(0, 5),
+                            item.endsAt.slice(0, 5),
+                            item.remaining
                           )
                         }}
-                      </p>
+                      </option>
                     }
-                  </li>
-                }
-              </ul>
-            }
-          } @else {
-            <form (submit)="savePersonalRoutine($event)">
-              <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
-                <label
-                  >{{
-                    language.text('Ejercicios del {0}', language.text(weekdays[routineDay() - 1]))
-                  }}
-                  <textarea
-                    #exercises
-                    name="exercises"
-                    rows="5"
-                    maxlength="2000"
-                    [value]="personalText()"
-                    (input)="editPersonalRoutine(exercises.value)"
-                    [attr.placeholder]="
-                      language.text('Anota tus ejercicios, series y repeticiones.')
-                    "
-                  ></textarea>
+                  </select>
                 </label>
-                <button class="action" type="submit">
-                  {{ language.text('Guardar rutina personal') }}
+                <button
+                  class="action"
+                  type="submit"
+                  [disabled]="!selectedSlot() || slotsOperation.busy()"
+                >
+                  {{ language.text('Reservar') }}
                 </button>
               </fieldset>
             </form>
-          }
-        </section>
-      </div>
+            @if (slotsOperation.busy()) {
+              <p role="status">{{ language.text('Cargando horarios…') }}</p>
+            }
+            <app-operation-feedback [operation]="slotsOperation" />
+            @if (slotsOperation.failed()) {
+              <button class="action secondary" (click)="loadSlots()">
+                {{ language.text('Reintentar horarios') }}
+              </button>
+            }
+          </section>
 
+          <section class="card" aria-labelledby="reservations-title">
+            <h2 id="reservations-title">{{ language.text('Mis reservas') }}</h2>
+            <ul class="record-list">
+              @for (reservation of reservations(); track reservation.id) {
+                <li>
+                  <strong>{{ reservation.date }} · {{ reservation.startsAt.slice(0, 5) }}</strong>
+                  <p>
+                    {{ language.text(branchName(reservation.branchId)) }} ·
+                    {{ language.text(reservationLabels[reservation.status]) }}
+                  </p>
+                  @if (!accountRestricted() && canCancel(reservation)) {
+                    <button
+                      class="action secondary small"
+                      [disabled]="saveOperation.busy()"
+                      (click)="cancel(reservation.id)"
+                    >
+                      {{ language.text('Cancelar reserva') }}
+                    </button>
+                  }
+                </li>
+              } @empty {
+                <li>{{ language.text('Aún no tienes reservas.') }}</li>
+              }
+            </ul>
+          </section>
+
+          <section class="card" aria-labelledby="change-title">
+            <h2 id="change-title">{{ language.text('Solicitudes de cambio') }}</h2>
+            <form (submit)="submitChange($event)">
+              <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
+                <div class="form-grid">
+                  <label
+                    >{{ language.text('Tipo de cambio') }}
+                    <select
+                      #type
+                      [value]="requestType()"
+                      (change)="
+                        requestType.set(type.value === 'BRANCH' ? 'BRANCH' : 'MEMBERSHIP');
+                        target.value = ''
+                      "
+                    >
+                      <option value="BRANCH">{{ language.text('Sede') }}</option>
+                      <option value="MEMBERSHIP">{{ language.text('Plan') }}</option>
+                    </select>
+                  </label>
+                  <label
+                    >{{ language.text('Destino') }}
+                    <select #target name="targetId" required>
+                      <option value="">{{ language.text('Selecciona una opción') }}</option>
+                      @for (item of requestTargets(); track item.id) {
+                        <option [value]="item.id">{{ language.text(item.name) }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                <label
+                  >{{ language.text('Motivo') }}
+                  <textarea name="details" required maxlength="1000" rows="2"></textarea>
+                </label>
+                <button class="action" type="submit">
+                  {{ language.text('Enviar solicitud') }}
+                </button>
+              </fieldset>
+            </form>
+            <ul class="record-list">
+              @for (request of changes(); track request.id) {
+                <li>
+                  {{ language.text(requestTitle(request)) }} ·
+                  {{ language.text(requestLabels[request.status]) }} ·
+                  {{ request.requestedOn }}
+                </li>
+              }
+            </ul>
+          </section>
+        </div>
+
+        <div class="dashboard-grid" [hidden]="activeView() !== 'routines'">
+          <section class="card wide" aria-labelledby="routine-title">
+            <h2 id="routine-title">{{ language.text('Mis rutinas') }}</h2>
+            <div class="actions" role="group" [attr.aria-label]="language.text('Tipo de rutina')">
+              <button
+                class="action"
+                type="button"
+                [class.secondary]="routineTab() !== 'assigned'"
+                [attr.aria-pressed]="routineTab() === 'assigned'"
+                (click)="clearFeedback(); routineTab.set('assigned')"
+              >
+                {{ language.text('Rutina asignada') }}
+              </button>
+              <button
+                class="action"
+                type="button"
+                [class.secondary]="routineTab() !== 'personal'"
+                [attr.aria-pressed]="routineTab() === 'personal'"
+                (click)="clearFeedback(); routineTab.set('personal')"
+              >
+                {{ language.text('Rutina personal') }}
+              </button>
+            </div>
+            <div
+              class="actions routine-days"
+              role="group"
+              [attr.aria-label]="language.text('Día de entrenamiento')"
+            >
+              @for (day of weekdays; track day; let index = $index) {
+                <button
+                  class="action small"
+                  [class.secondary]="routineDay() !== index + 1"
+                  [attr.aria-pressed]="routineDay() === index + 1"
+                  (click)="routineDay.set(index + 1)"
+                >
+                  {{ language.text(day) }}
+                </button>
+              }
+            </div>
+            @if (routineTab() === 'assigned') {
+              @for (routine of assignments(); track routine.id) {
+                <h3>{{ language.text(routine.name) }}</h3>
+                <p>{{ language.text(routine.goal) }}</p>
+                <ul class="exercise-list">
+                  @for (assignment of routine.exercises; track assignment.exerciseOrder) {
+                    <li>
+                      @let item = exercise(assignment.exerciseId);
+                      <h4>{{ language.text(item?.name ?? 'Ejercicio') }}</h4>
+                      <p>
+                        {{ language.text('{0} series', assignment.setCount) }}
+                        @if (assignment.repetitionCount) {
+                          {{ language.text('· {0} repeticiones', assignment.repetitionCount) }}
+                        }
+                        @if (assignment.durationSeconds) {
+                          {{ language.text('· {0} s de ejercicio', assignment.durationSeconds) }}
+                        }
+                        {{ language.text('· {0} s de descanso', assignment.restSeconds) }}
+                      </p>
+                      @if (item) {
+                        <p>
+                          <strong>{{ language.text('Equipo:') }}</strong>
+                          {{ language.text(item.equipment) }}
+                        </p>
+                        <p>
+                          <strong>{{ language.text('Paso a paso') }}</strong>
+                        </p>
+                        <ol class="exercise-steps">
+                          @for (step of exerciseSteps(item.instructions); track $index) {
+                            <li>{{ language.text(step) }}</li>
+                          }
+                        </ol>
+                      }
+                    </li>
+                  } @empty {
+                    <li>{{ language.text('No hay ejercicios asignados para este día.') }}</li>
+                  }
+                </ul>
+              } @empty {
+                <p>{{ language.text('Aún no tienes rutinas asignadas.') }}</p>
+              }
+              @if (rules().length) {
+                <section class="training-rules" aria-labelledby="rules-title">
+                  <h3 id="rules-title">{{ language.text('Reglas generales de entrenamiento') }}</h3>
+                  <ul class="record-list">
+                    @for (rule of rules(); track rule.code) {
+                      <li>
+                        <strong>{{ language.text(rule.title) }}</strong>
+                        <p class="training-instructions">{{ language.text(rule.instructions) }}</p>
+                        @if (rule.setRestSeconds != null && rule.exerciseRestSeconds != null) {
+                          <p>
+                            {{
+                              language.text(
+                                '{0} s entre series · {1} s entre ejercicios',
+                                rule.setRestSeconds,
+                                rule.exerciseRestSeconds
+                              )
+                            }}
+                          </p>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            } @else {
+              <form (submit)="savePersonalRoutine($event)">
+                <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
+                  <label
+                    >{{
+                      language.text('Ejercicios del {0}', language.text(weekdays[routineDay() - 1]))
+                    }}
+                    <textarea
+                      #exercises
+                      name="exercises"
+                      rows="5"
+                      maxlength="2000"
+                      [value]="personalText()"
+                      (input)="editPersonalRoutine(exercises.value)"
+                      [attr.placeholder]="
+                        language.text('Anota tus ejercicios, series y repeticiones.')
+                      "
+                    ></textarea>
+                  </label>
+                  <button class="action" type="submit">
+                    {{ language.text('Guardar rutina personal') }}
+                  </button>
+                </fieldset>
+              </form>
+            }
+          </section>
+        </div>
+      }
       <div class="dashboard-grid" [hidden]="activeView() !== 'membership'">
         <section class="card" aria-labelledby="profile-title">
           <h2 id="profile-title">{{ language.text('Mi ficha') }}</h2>
@@ -439,77 +449,81 @@
           </ul>
         </section>
 
-        <section class="card wide" aria-labelledby="measurements-title">
-          <h2 id="measurements-title">{{ language.text('Mis mediciones') }}</h2>
-          <h3>{{ language.text('Peso (kg)') }}</h3>
-          <ul class="chart" [attr.aria-label]="language.text('Evolución del peso en kilogramos')">
-            @for (item of weightSeries(); track $index) {
-              <li>
-                <time [attr.datetime]="item.date">{{ item.date }}</time><span
-                  class="bar"
-                  aria-hidden="true"
-                  ><span [style.width.%]="(item.value / weightScale()) * 100"></span></span
-                ><strong>{{ language.text('{0} kg', item.value) }}</strong>
-              </li>
-            } @empty {
-              <li>{{ language.text('Aún no hay mediciones de peso.') }}</li>
-            }
-          </ul>
-          <h3>{{ language.text('Musculatura (%)') }}</h3>
-          <ul
-            class="chart muscle"
-            [attr.aria-label]="language.text('Evolución del porcentaje de masa muscular')"
-          >
-            @for (item of muscleSeries(); track $index) {
-              <li>
-                <time [attr.datetime]="item.date">{{ item.date }}</time><span
-                  class="bar"
-                  aria-hidden="true"
-                  ><span [style.width.%]="item.value"></span></span
-                ><strong>{{ item.value }} %</strong>
-              </li>
-            } @empty {
-              <li>{{ language.text('Aún no hay mediciones de masa muscular.') }}</li>
-            }
-          </ul>
-        </section>
-      </div>
-
-      <div class="dashboard-grid" [hidden]="activeView() !== 'nutrition'">
-        @if (plans(); as nutrition) {
-          <section class="card wide" aria-labelledby="nutrition-title">
-            <h2 id="nutrition-title">{{ language.text('Mi nutrición') }}</h2>
-            @for (plan of nutrition; track plan.id) {
-              <h3>{{ language.text(plan.title) }}</h3>
-              @if (plan.mealSchedule) {
-                <h4>{{ language.text('Comidas por tiempo') }}</h4>
-                <p class="nutrition-text">{{ language.text(plan.mealSchedule) }}</p>
+        @if (!overdue()) {
+          <section class="card wide" aria-labelledby="measurements-title">
+            <h2 id="measurements-title">{{ language.text('Mis mediciones') }}</h2>
+            <h3>{{ language.text('Peso (kg)') }}</h3>
+            <ul class="chart" [attr.aria-label]="language.text('Evolución del peso en kilogramos')">
+              @for (item of weightSeries(); track $index) {
+                <li>
+                  <time [attr.datetime]="item.date">{{ item.date }}</time><span
+                    class="bar"
+                    aria-hidden="true"
+                    ><span [style.width.%]="(item.value / weightScale()) * 100"></span></span
+                  ><strong>{{ language.text('{0} kg', item.value) }}</strong>
+                </li>
+              } @empty {
+                <li>{{ language.text('Aún no hay mediciones de peso.') }}</li>
               }
-              <p class="nutrition-text">{{ language.text(plan.guidance) }}</p>
-              <h4>{{ language.text('Alimentos recomendados') }}</h4>
-              <p class="nutrition-text">
-                {{ language.text(plan.allowedFoods || 'Tu plan aún no incluye esta lista.') }}
-              </p>
-              <h4>{{ language.text('Alimentos a evitar') }}</h4>
-              <p class="nutrition-text">
-                {{ language.text(plan.restrictedFoods || 'Tu plan aún no incluye esta lista.') }}
-              </p>
-            } @empty {
-              <p>{{ language.text('Aún no hay planes nutricionales activos.') }}</p>
-            }
-            <p class="hydration">
-              {{ language.text('Lleva tu botella y aprovecha las pausas para tomar agua.') }}
-            </p>
-          </section>
-        } @else {
-          <section class="card wide" aria-labelledby="nutrition-title">
-            <h2 id="nutrition-title">{{ language.text('Mi nutrición') }}</h2>
-            <p>
-              {{ language.text('El módulo de nutrición aún no está habilitado para tu cuenta.') }}
-            </p>
+            </ul>
+            <h3>{{ language.text('Musculatura (%)') }}</h3>
+            <ul
+              class="chart muscle"
+              [attr.aria-label]="language.text('Evolución del porcentaje de masa muscular')"
+            >
+              @for (item of muscleSeries(); track $index) {
+                <li>
+                  <time [attr.datetime]="item.date">{{ item.date }}</time><span
+                    class="bar"
+                    aria-hidden="true"
+                    ><span [style.width.%]="item.value"></span></span
+                  ><strong>{{ item.value }} %</strong>
+                </li>
+              } @empty {
+                <li>{{ language.text('Aún no hay mediciones de masa muscular.') }}</li>
+              }
+            </ul>
           </section>
         }
       </div>
+
+      @if (!overdue()) {
+        <div class="dashboard-grid" [hidden]="activeView() !== 'nutrition'">
+          @if (plans(); as nutrition) {
+            <section class="card wide" aria-labelledby="nutrition-title">
+              <h2 id="nutrition-title">{{ language.text('Mi nutrición') }}</h2>
+              @for (plan of nutrition; track plan.id) {
+                <h3>{{ language.text(plan.title) }}</h3>
+                @if (plan.mealSchedule) {
+                  <h4>{{ language.text('Comidas por tiempo') }}</h4>
+                  <p class="nutrition-text">{{ language.text(plan.mealSchedule) }}</p>
+                }
+                <p class="nutrition-text">{{ language.text(plan.guidance) }}</p>
+                <h4>{{ language.text('Alimentos recomendados') }}</h4>
+                <p class="nutrition-text">
+                  {{ language.text(plan.allowedFoods || 'Tu plan aún no incluye esta lista.') }}
+                </p>
+                <h4>{{ language.text('Alimentos a evitar') }}</h4>
+                <p class="nutrition-text">
+                  {{ language.text(plan.restrictedFoods || 'Tu plan aún no incluye esta lista.') }}
+                </p>
+              } @empty {
+                <p>{{ language.text('Aún no hay planes nutricionales activos.') }}</p>
+              }
+              <p class="hydration">
+                {{ language.text('Lleva tu botella y aprovecha las pausas para tomar agua.') }}
+              </p>
+            </section>
+          } @else {
+            <section class="card wide" aria-labelledby="nutrition-title">
+              <h2 id="nutrition-title">{{ language.text('Mi nutrición') }}</h2>
+              <p>
+                {{ language.text('El módulo de nutrición aún no está habilitado para tu cuenta.') }}
+              </p>
+            </section>
+          }
+        </div>
+      }
     }
   }
 </section>
