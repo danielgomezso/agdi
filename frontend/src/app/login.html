@@ -3,19 +3,27 @@
   aria-labelledby="login-title"
   [class.registering]="registering()"
 >
-  <a class="back-link" routerLink="/"> <span aria-hidden="true">←</span> Volver al inicio </a>
+  <a class="back-link" routerLink="/">
+    <span aria-hidden="true">←</span> {{ language.text('Volver al inicio') }}
+  </a>
   <div class="login-card card">
-    <img class="brand-logo" src="brand/vida-fitness-logo.png" alt="Vida Fitness Gimnasio" />
-    <h1 id="login-title">{{ registering() ? 'Crea tu cuenta' : 'Ingresa a Vida Fitness' }}</h1>
+    <img
+      class="brand-logo"
+      src="brand/vida-fitness-logo.png"
+      [attr.alt]="language.text('Vida Fitness Gimnasio')"
+    />
+    <h1 id="login-title">
+      {{ language.text(registering() ? 'Crea tu cuenta' : 'Ingresa a Vida Fitness') }}
+    </h1>
 
-    <div class="auth-options" aria-label="Opciones de acceso">
+    <div class="auth-options" [attr.aria-label]="language.text('Opciones de acceso')">
       <button
         type="button"
         [attr.aria-pressed]="!registering()"
         [disabled]="operation.busy()"
         (click)="showRegistration(false)"
       >
-        Iniciar sesión
+        {{ language.text('Iniciar sesión') }}
       </button>
       <button
         type="button"
@@ -23,7 +31,7 @@
         [disabled]="operation.busy()"
         (click)="showRegistration(true)"
       >
-        Registrarse
+        {{ language.text('Registrarse') }}
       </button>
     </div>
 
@@ -32,26 +40,26 @@
         <form (submit)="submit($event)">
           <fieldset [disabled]="operation.busy()">
             <app-registration-fields [branches]="options.branches" [packages]="options.packages" />
-            <button class="action" type="submit">Crear cuenta</button>
+            <button class="action" type="submit">{{ language.text('Crear cuenta') }}</button>
           </fieldset>
         </form>
       } @else if (catalogLoad.busy()) {
-        <p role="status">Cargando sedes y planes…</p>
+        <p role="status">{{ language.text('Cargando sedes y planes…') }}</p>
       } @else if (!catalogLoad.busy()) {
         <app-operation-feedback [operation]="catalogLoad" />
         <button class="action secondary" type="button" (click)="showRegistration(true)">
-          Reintentar
+          {{ language.text('Reintentar') }}
         </button>
       }
     } @else {
       <form (submit)="submit($event)">
         <fieldset [disabled]="operation.busy()">
           <label
-            >Correo electrónico
+            >{{ language.text('Correo electrónico') }}
             <input name="email" type="email" autocomplete="username" required maxlength="254" />
           </label>
           <label
-            >Contraseña
+            >{{ language.text('Contraseña') }}
             <input
               name="password"
               type="password"
@@ -60,26 +68,28 @@
               maxlength="72"
             />
           </label>
-          <button class="action" type="submit">Iniciar sesión</button>
+          <button class="action" type="submit">{{ language.text('Iniciar sesión') }}</button>
         </fieldset>
       </form>
     }
 
     <app-operation-feedback [operation]="operation" />
     @if (operation.busy()) {
-      <p role="status">Iniciando sesión…</p>
+      <p role="status">{{ language.text('Iniciando sesión…') }}</p>
     }
   </div>
 
   @if (useMock && !registering()) {
     <aside class="quick-access" aria-labelledby="demo-title">
-      <h2 id="demo-title">Acceso rápido <span>(Modo Demo)</span></h2>
+      <h2 id="demo-title">
+        {{ language.text('Acceso rápido') }} <span>{{ language.text('(Modo Demo)') }}</span>
+      </h2>
       <div class="demo-roles">
         @for (demo of demos; track demo.id) {
           <button type="button" [disabled]="operation.busy()" (click)="quickLogin(demo.id)">
             <span
-              ><strong>{{ demo.label }}</strong
-              ><small>{{ demo.description }}</small></span
+              ><strong>{{ language.text(demo.label) }}</strong
+              ><small>{{ language.text(demo.description) }}</small></span
             >
             <span class="demo-arrow" aria-hidden="true">↗</span>
           </button>

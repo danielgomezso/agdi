@@ -1,6 +1,6 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { TranslationService } from './core/translation.service';
+import { Component, inject, computed, input, signal } from '@angular/core';
 import { addDays, ageOn, today } from './core/dates';
-import { formatAmount } from './core/labels';
 import { Branch, MembershipPackage } from './core/models';
 
 @Component({
@@ -30,17 +30,19 @@ import { Branch, MembershipPackage } from './core/models';
   template: `
     <div class="form-grid">
       <label
-        >Nombre <input name="firstName" autocomplete="given-name" required maxlength="80"
+        >{{ language.text('Nombre') }}
+        <input name="firstName" autocomplete="given-name" required maxlength="80"
       /></label>
       <label
-        >Apellidos <input name="lastName" autocomplete="family-name" required maxlength="100"
+        >{{ language.text('Apellidos') }}
+        <input name="lastName" autocomplete="family-name" required maxlength="100"
       /></label>
       <label
-        >Correo electrónico
+        >{{ language.text('Correo electrónico') }}
         <input name="email" type="email" autocomplete="email" required maxlength="254" />
       </label>
       <label
-        >Contraseña
+        >{{ language.text('Contraseña') }}
         <input
           name="password"
           type="password"
@@ -55,11 +57,13 @@ import { Branch, MembershipPackage } from './core/models';
           maxlength="72"
         />
         @if (passwordLength() > 0 && passwordLength() < 8) {
-          <small id="password-hint" aria-live="polite">Mínimo de 8 caracteres.</small>
+          <small id="password-hint" aria-live="polite">{{
+            language.text('Mínimo de 8 caracteres.')
+          }}</small>
         }
       </label>
       <label
-        >Fecha de nacimiento
+        >{{ language.text('Fecha de nacimiento') }}
         <input
           #birth
           name="birthDate"
@@ -70,45 +74,52 @@ import { Branch, MembershipPackage } from './core/models';
         />
         <span class="age" aria-live="polite">
           @if (age() !== null) {
-            {{ age() }} años
+            {{ language.text('{0} años', language.text(age())) }}
           }
         </span>
       </label>
       <label
-        >Sede
+        >{{ language.text('Sede') }}
         <select name="branchId" required>
-          <option value="">Selecciona una sede</option>
+          <option value="">{{ language.text('Selecciona una sede') }}</option>
           @for (branch of branches(); track branch.id) {
             <option [value]="branch.id">{{ branch.name }}</option>
           }
         </select>
       </label>
       <label
-        >Plan de membresía
+        >{{ language.text('Plan de membresía') }}
         <select #planSelect name="packageId" required (change)="planId.set(+planSelect.value)">
-          <option value="">Selecciona un plan</option>
+          <option value="">{{ language.text('Selecciona un plan') }}</option>
           @for (plan of packages(); track plan.id) {
-            <option [value]="plan.id">{{ plan.name }}</option>
+            <option [value]="plan.id">{{ language.text(plan.name) }}</option>
           }
         </select>
       </label>
     </div>
     @if (selectedPlan(); as plan) {
       <aside class="card" aria-live="polite">
-        <h2>{{ plan.name }}</h2>
-        <strong
-          >{{ formatAmount((plan.price * 30) / plan.durationDays, plan.currencyCode) }} /
-          mes</strong
-        >
+        <h2>{{ language.text(plan.name) }}</h2>
+        <strong>{{
+          language.text(
+            '{0} / mes',
+            language.formatAmount((plan.price * 30) / plan.durationDays, plan.currencyCode)
+          )
+        }}</strong>
         @if (plan.durationDays !== 30) {
           <p>
-            Equivalente mensual. Total por {{ plan.durationDays }} días:
-            {{ formatAmount(plan.price, plan.currencyCode) }}.
+            {{
+              language.text(
+                'Equivalente mensual. Total por {0} días: {1}.',
+                plan.durationDays,
+                language.formatAmount(plan.price, plan.currencyCode)
+              )
+            }}
           </p>
         }
-        <ul aria-label="Beneficios incluidos">
+        <ul [attr.aria-label]="language.text('Beneficios incluidos')">
           @for (benefit of benefits(); track $index) {
-            <li>{{ benefit }}</li>
+            <li>{{ language.text(benefit) }}</li>
           }
         </ul>
       </aside>
@@ -116,17 +127,18 @@ import { Branch, MembershipPackage } from './core/models';
   `,
 })
 export class RegistrationFields {
+  protected readonly language = inject(TranslationService);
   readonly branches = input.required<Branch[]>();
   readonly packages = input.required<MembershipPackage[]>();
-  protected readonly formatAmount = formatAmount;
   protected readonly passwordLength = signal(0);
   protected readonly planId = signal(0);
   protected readonly selectedPlan = computed(() =>
     this.packages().find((plan) => plan.id === this.planId()),
   );
   protected readonly benefits = computed(() =>
-    (this.selectedPlan()?.description ?? '')
-      .split(/[,;\n]|\s+y\s+/)
+    this.language
+      .text(this.selectedPlan()?.description)
+      .split(/[,;\n]|\s+(?:y|and)\s+/)
       .map((part) => part.trim())
       .filter(Boolean),
   );

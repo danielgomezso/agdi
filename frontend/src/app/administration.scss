@@ -30,13 +30,7 @@
   align-items: start;
 
   .card {
-    --agdi-control-scheme: light;
-    --brand-background: var(--agdi-off-white);
-    --brand-text: var(--agdi-black);
-    --brand-card: var(--agdi-white);
-    --brand-muted: var(--agdi-black);
-    --brand-border: var(--agdi-gold);
-    color: var(--agdi-black);
+    color: var(--ink);
     border-color: var(--agdi-gold);
   }
 
@@ -47,14 +41,14 @@
   input,
   textarea,
   select {
-    color: var(--agdi-black);
-    background: var(--agdi-off-white);
+    color: var(--ink);
+    background: var(--surface);
     border-color: var(--agdi-gold);
-    color-scheme: light;
+    color-scheme: inherit;
   }
 
   .secondary {
-    color: var(--agdi-black);
+    color: var(--ink);
     border-color: var(--agdi-gold);
   }
 
@@ -100,6 +94,7 @@
   section {
     padding: 1rem;
     border-radius: 1rem;
+    color: var(--agdi-black);
     background: linear-gradient(140deg, var(--agdi-light-yellow), var(--agdi-white));
   }
 
@@ -157,7 +152,7 @@ td {
   padding: 1rem;
   border: 1px solid var(--agdi-gold);
   border-radius: 1rem;
-  background: var(--agdi-off-white);
+  background: var(--surface);
   overflow-wrap: anywhere;
 
   &:has(.staff-fields) {
@@ -233,7 +228,7 @@ td {
   padding: 1rem;
   border: 1px solid var(--agdi-gold);
   border-radius: 0.85rem;
-  background: var(--agdi-off-white);
+  background: var(--surface);
 }
 
 .slide-row {

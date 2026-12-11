@@ -40,33 +40,48 @@ a {
   outline-offset: 3px;
 }
 
+[data-theme='light'] {
+  color-scheme: light;
+  --surface: #f5f5f5;
+  --panel: #fff;
+  --ink: #1e1e1e;
+  --muted: #535353;
+  --edge: #c4c4c4;
+  --green-ink: #00743b;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #141414;
+  --panel: #1e1e1e;
+  --ink: #fff;
+  --muted: #cecece;
+  --edge: #545454;
+  --green-ink: var(--vida-green);
+}
+
 .vida-page {
-  --brand-background: var(--vida-off-white);
-  --brand-text: var(--vida-charcoal);
   --brand-accent: var(--vida-green);
   --brand-on-accent: var(--vida-charcoal);
   --brand-accent-hover: color-mix(in srgb, var(--vida-green) 47%, var(--vida-white));
-  --brand-card: var(--vida-white);
-  --brand-border: color-mix(in srgb, var(--vida-charcoal) 17%, var(--vida-white));
-  --brand-muted: color-mix(in srgb, var(--vida-charcoal) 77%, var(--vida-white));
   --brand-alert: var(--vida-orange);
   --brand-alert-surface: #fff1eb;
 }
 
 .agdi-page {
-  --brand-background: var(--agdi-black);
-  --brand-text: var(--agdi-white);
   --brand-accent: var(--agdi-yellow);
   --brand-on-accent: var(--agdi-black);
   --brand-accent-hover: var(--agdi-light-yellow);
-  --brand-card: #171613;
-  --brand-border: #484436;
-  --brand-muted: #d0c9b1;
   --brand-alert: var(--agdi-orange);
   --brand-alert-surface: var(--agdi-light-orange);
 }
 
 .brand-page {
+  --brand-background: var(--surface);
+  --brand-text: var(--ink);
+  --brand-card: var(--panel);
+  --brand-border: var(--edge);
+  --brand-muted: var(--muted);
   display: block;
   min-width: 0;
   background: var(--brand-background);
@@ -77,7 +92,7 @@ a {
 .login-page {
   display: grid;
   align-content: center;
-  background: radial-gradient(ellipse at top right, #def7e8, var(--brand-background) 60%);
+  background: var(--surface);
 }
 
 .brand-content {
@@ -225,6 +240,8 @@ a {
 }
 
 .agdi-page .page-heading {
+  --brand-muted: #ddd;
+  color: white;
   padding: 1rem 1.25rem;
   border-left: 0.3rem solid var(--agdi-orange);
   border-radius: 0 1rem 1rem 0;
@@ -275,7 +292,7 @@ textarea {
 .agdi-page input,
 .agdi-page select,
 .agdi-page textarea {
-  color-scheme: var(--agdi-control-scheme, dark);
+  color-scheme: inherit;
 }
 .age {
   min-height: 1em;

@@ -1,16 +1,25 @@
 <section class="landing-hero" aria-labelledby="landing-title">
   <div class="brand-content landing-layout">
     <div>
-      <p class="welcome">Te damos la bienvenida a {{ content()?.gymName ?? 'Vida Fitness' }}</p>
-      <h1 id="landing-title">{{ content()?.hero?.title ?? 'Tu espacio para entrenar' }}</h1>
+      <p class="welcome">
+        {{
+          language.text(
+            'Te damos la bienvenida a {0}',
+            language.text(content()?.gymName ?? 'Vida Fitness')
+          )
+        }}
+      </p>
+      <h1 id="landing-title">
+        {{ language.text(content()?.hero?.title ?? 'Tu espacio para entrenar') }}
+      </h1>
       @if (content(); as page) {
-        <p>{{ page.hero.description }}</p>
+        <p>{{ language.text(page.hero.description) }}</p>
         <div class="actions">
           <a class="action" routerLink="/" fragment="plans">{{
-            page.buttons.plans ?? 'Ver planes'
+            language.text(page.buttons.plans ?? 'Ver planes')
           }}</a>
           <a class="action" routerLink="/" fragment="branches">{{
-            page.buttons.branches ?? 'Sedes'
+            language.text(page.buttons.branches ?? 'Sedes')
           }}</a>
         </div>
       }
@@ -24,34 +33,34 @@
     <app-scroll-sequence aria-hidden="true" />
     <div class="brand-content public-details sequence-content">
       <section id="plans" aria-labelledby="plans-title">
-        <h2 id="plans-title">Planes de membresía</h2>
+        <h2 appSequenceReveal id="plans-title">{{ language.text('Planes de membresía') }}</h2>
         <div class="card-grid">
           @for (plan of packages(); track plan.id) {
-            <article class="card plan-card">
-              <h3>{{ plan.name }}</h3>
-              <p>{{ plan.description }}</p>
+            <article appSequenceReveal class="card plan-card">
+              <h3>{{ language.text(plan.name) }}</h3>
+              <p>{{ language.text(plan.description) }}</p>
               <p>
                 <strong class="plan-price">{{
-                  formatAmount(plan.price, plan.currencyCode)
+                  language.formatAmount(plan.price, plan.currencyCode)
                 }}</strong>
-                / {{ plan.durationDays }} días
+                {{ language.text('/ {0} días', plan.durationDays) }}
               </p>
             </article>
           }
         </div>
         @if (packages().length) {
-          <a class="action" routerLink="/register">Inscribirse</a>
+          <a class="action" routerLink="/register">{{ language.text('Inscribirse') }}</a>
         }
       </section>
 
       @if (benefits().length) {
         <section aria-labelledby="benefits-title">
-          <h2 id="benefits-title">¿Por qué elegirnos?</h2>
+          <h2 appSequenceReveal id="benefits-title">{{ language.text('¿Por qué elegirnos?') }}</h2>
           <div class="card-grid">
             @for (benefit of benefits(); track $index) {
-              <article class="card benefit-card">
-                <h3>{{ benefit[0] }}</h3>
-                <p>{{ benefit[1] }}</p>
+              <article appSequenceReveal class="card benefit-card">
+                <h3>{{ language.text(benefit[0]) }}</h3>
+                <p>{{ language.text(benefit[1]) }}</p>
               </article>
             }
           </div>
@@ -59,41 +68,41 @@
       }
 
       <section aria-labelledby="about-title">
-        <h2 id="about-title">Sobre Nosotros</h2>
+        <h2 appSequenceReveal id="about-title">{{ language.text('Sobre Nosotros') }}</h2>
         <div class="card-grid">
-          <article class="card">
-            <h3>Historia</h3>
+          <article appSequenceReveal class="card">
+            <h3>{{ language.text('Historia') }}</h3>
             @if (page.about.title) {
-              <strong>{{ page.about.title }}</strong>
+              <strong>{{ language.text(page.about.title) }}</strong>
             }
-            <p>{{ page.about.description }}</p>
+            <p>{{ language.text(page.about.description) }}</p>
           </article>
           @if (page.story; as story) {
             @if (story.mission) {
-              <article class="card">
-                <h3>Misión</h3>
-                <p>{{ story.mission }}</p>
+              <article appSequenceReveal class="card">
+                <h3>{{ language.text('Misión') }}</h3>
+                <p>{{ language.text(story.mission) }}</p>
               </article>
             }
             @if (story.vision) {
-              <article class="card">
-                <h3>Visión</h3>
-                <p>{{ story.vision }}</p>
+              <article appSequenceReveal class="card">
+                <h3>{{ language.text('Visión') }}</h3>
+                <p>{{ language.text(story.vision) }}</p>
               </article>
             }
             @if (story.values) {
-              <article class="card">
-                <h3>Valores</h3>
-                <p>{{ story.values }}</p>
+              <article appSequenceReveal class="card">
+                <h3>{{ language.text('Valores') }}</h3>
+                <p>{{ language.text(story.values) }}</p>
               </article>
             }
           }
         </div>
         @if (team().length) {
-          <h3 class="team-heading">Nuestro equipo</h3>
+          <h3 appSequenceReveal class="team-heading">{{ language.text('Nuestro equipo') }}</h3>
           <div class="card-grid">
             @for (member of team(); track $index) {
-              <article class="card team-card">
+              <article appSequenceReveal class="card team-card">
                 <img
                   src="brand/vida-fitness-mark.png"
                   width="54"
@@ -103,8 +112,8 @@
                 />
                 <div>
                   <h4>{{ member[0] }}</h4>
-                  <strong>{{ member[1] }}</strong>
-                  <p>{{ member[2] }}</p>
+                  <strong>{{ language.text(member[1]) }}</strong>
+                  <p>{{ language.text(member[2]) }}</p>
                 </div>
               </article>
             }
@@ -116,7 +125,7 @@
 
   <div class="brand-content public-details">
     <section id="branches" aria-labelledby="branches-title">
-      <h2 id="branches-title">Sedes y horarios</h2>
+      <h2 id="branches-title">{{ language.text('Sedes y horarios') }}</h2>
       <div class="card-grid">
         @for (location of locations(); track location.branch.id) {
           @let branch = location.branch;
@@ -124,7 +133,7 @@
           <article class="card location-card">
             <h3>{{ branch.name }}</h3>
             <span class="branch-status" [class.open]="open">{{
-              open ? 'Abierto' : 'Cerrado'
+              language.text(open ? 'Abierto' : 'Cerrado')
             }}</span>
             <p>{{ branch.address }}</p>
             <a class="location-phone" [href]="'tel:' + branch.phone">
@@ -132,18 +141,18 @@
               {{ branch.phone }}
             </a>
             <div class="schedule-card">
-              <h4>Horario de atención</h4>
+              <h4>{{ language.text('Horario de atención') }}</h4>
               <dl class="schedule">
                 @for (day of weekdays; track day; let index = $index) {
                   <div>
-                    <dt>{{ day }}</dt>
+                    <dt>{{ language.text(day) }}</dt>
                     <dd>
                       @for (hours of location.hours[index]; track $index) {
                         <span
                           >{{ hours.opensAt.slice(0, 5) }}–{{ hours.closesAt.slice(0, 5) }}</span
                         >
                       } @empty {
-                        Cerrado
+                        {{ language.text('Cerrado') }}
                       }
                     </dd>
                   </div>
@@ -152,69 +161,52 @@
             </div>
             <iframe
               [src]="location.embed"
-              [title]="'Mapa de la zona de ' + branch.name"
+              [title]="language.text('Mapa de la zona de {0}', branch.name)"
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
               allowfullscreen
             ></iframe>
-            <a [href]="location.link" target="_blank" rel="noopener noreferrer"
-              >Abrir en Google Maps</a
-            >
+            <a [href]="location.link" target="_blank" rel="noopener noreferrer">{{
+              language.text('Abrir en Google Maps')
+            }}</a>
           </article>
         }
       </div>
     </section>
 
     <section class="contact" aria-labelledby="contact-title">
-      <h2 id="contact-title">Contacto</h2>
-      <div class="contact-layout">
-        <div class="contact-links">
-          @if (page.contact?.email; as email) {
-            <a [href]="'mailto:' + email"><span aria-hidden="true">✉</span>{{ email }}</a>
-          }
-          @if (socialLink(page.contact?.instagramUrl, 'instagram.com'); as instagram) {
-            <a [href]="instagram" target="_blank" rel="noopener noreferrer"
-              ><span aria-hidden="true">◎</span>Instagram</a
-            >
-          }
-          @if (socialLink(page.contact?.facebookUrl, 'facebook.com'); as facebook) {
-            <a [href]="facebook" target="_blank" rel="noopener noreferrer"
-              ><span aria-hidden="true">f</span>Facebook</a
-            >
-          }
-          @for (location of locations(); track location.branch.id) {
-            <a [href]="'tel:' + location.branch.phone"
-              ><span aria-hidden="true">☎</span>{{ location.branch.name }} ·
-              {{ location.branch.phone }}</a
-            >
-          }
-        </div>
-        @if (locations()[0]; as location) {
-          <figure class="contact-map card">
-            <iframe
-              [src]="location.embed"
-              [title]="'Mapa de ' + location.branch.name"
-              loading="lazy"
-              allowfullscreen
-            ></iframe>
-            <figcaption>
-              <a [href]="location.link" target="_blank" rel="noopener noreferrer"
-                >{{ location.branch.name }} · Abrir en Google Maps</a
-              >
-            </figcaption>
-          </figure>
+      <h2 id="contact-title">{{ language.text('Contacto') }}</h2>
+      <div class="contact-links">
+        @if (page.contact?.email; as email) {
+          <a [href]="'mailto:' + email"><span aria-hidden="true">✉</span>{{ email }}</a>
+        }
+        @if (socialLink(page.contact?.instagramUrl, 'instagram.com'); as instagram) {
+          <a [href]="instagram" target="_blank" rel="noopener noreferrer"
+            ><span aria-hidden="true">◎</span>{{ language.text('Instagram') }}</a
+          >
+        }
+        @if (socialLink(page.contact?.facebookUrl, 'facebook.com'); as facebook) {
+          <a [href]="facebook" target="_blank" rel="noopener noreferrer"
+            ><span aria-hidden="true">f</span>{{ language.text('Facebook') }}</a
+          >
+        }
+        @for (location of locations(); track location.branch.id) {
+          <a [href]="'tel:' + location.branch.phone"
+            ><span aria-hidden="true">☎</span>{{ location.branch.name }} ·
+            {{ location.branch.phone }}</a
+          >
         }
       </div>
       @if (page.demoNotice) {
-        <p class="fine-print">{{ page.demoNotice }}</p>
+        <p class="fine-print">{{ language.text(page.demoNotice) }}</p>
       }
     </section>
   </div>
 } @else if (!operation.busy()) {
   <section class="brand-content">
     <app-operation-feedback [operation]="operation" />
-    <button class="action secondary" (click)="load()">Reintentar</button>
+    <button class="action secondary" (click)="load()">{{ language.text('Reintentar') }}</button>
   </section>
 } @else {
-  <p class="brand-content" role="status">Cargando Vida Fitness…</p>
+  <p class="brand-content" role="status">{{ language.text('Cargando Vida Fitness…') }}</p>
 }

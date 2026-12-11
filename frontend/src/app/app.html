@@ -1,38 +1,71 @@
 <header class="site-header">
-  <nav aria-label="Navegación principal">
+  <nav [attr.aria-label]="language.text('Navegación principal')">
     <a routerLink="/" class="header-logo">
       <img
         class="vida-logo"
         src="brand/vida-fitness-logo.png"
-        alt="Inicio · Vida Fitness Gimnasio"
+        [attr.alt]="language.text('Inicio · Vida Fitness Gimnasio')"
         width="150"
       />
       <img
         class="agdi-logo"
         src="brand/agdi-logo.png"
-        alt="Inicio · AGDI, Administrador y Gestor de Gimnasios"
+        [attr.alt]="language.text('Inicio · AGDI, Administrador y Gestor de Gimnasios')"
         width="150"
       />
     </a>
     <div class="navigation">
-      @if (!role() || (role() === 'CLIENT' && onLanding())) {
-        <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page"
-          >Iniciar sesión</a
+      <button
+        class="nav-button"
+        type="button"
+        role="switch"
+        [attr.aria-checked]="theme.current() === 'dark'"
+        [attr.aria-label]="language.text('Tema oscuro')"
+        (click)="theme.toggle()"
+      >
+        {{ language.text(theme.current() === 'dark' ? 'Tema oscuro' : 'Tema claro') }}
+      </button>
+      <div class="language-options" role="group" [attr.aria-label]="language.text('Idioma')">
+        <button
+          type="button"
+          lang="es"
+          aria-label="Español"
+          [attr.aria-pressed]="language.current() === 'es'"
+          (click)="language.select('es')"
         >
+          ES
+        </button>
+        <span aria-hidden="true">|</span>
+        <button
+          type="button"
+          lang="en"
+          aria-label="English"
+          [attr.aria-pressed]="language.current() === 'en'"
+          (click)="language.select('en')"
+        >
+          EN
+        </button>
+      </div>
+      @if (!role() || (role() === 'CLIENT' && onLanding())) {
+        <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">{{
+          language.text('Iniciar sesión')
+        }}</a>
         <a
           class="register-link"
           routerLink="/register"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
-          >Registrarse</a
+          >{{ language.text('Registrarse') }}</a
         >
       } @else if (role(); as activeRole) {
         @if (activeRole !== 'CLIENT') {
           <a [routerLink]="workspace()" routerLinkActive="active" ariaCurrentWhenActive="page">{{
-            roleLabels[activeRole]
+            language.text(roleLabels[activeRole])
           }}</a>
         }
-        <button class="nav-button" type="button" (click)="signOut()">Cerrar sesión</button>
+        <button class="nav-button" type="button" (click)="signOut()">
+          {{ language.text('Cerrar sesión') }}
+        </button>
       }
     </div>
   </nav>
@@ -47,6 +80,8 @@
     <span>Powered by AGDI</span>
   </div>
   @if (useMock) {
-    <button class="demo-reset" type="button" (click)="resetDemo()">Reiniciar datos de demo</button>
+    <button class="demo-reset" type="button" (click)="resetDemo()">
+      {{ language.text('Reiniciar datos de demo') }}
+    </button>
   }
 </footer>

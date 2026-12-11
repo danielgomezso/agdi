@@ -111,7 +111,7 @@
 .hydration {
   border-left: 0.25rem solid var(--vida-green);
   padding: 0.75rem;
-  background: var(--vida-off-white);
+  background: var(--surface);
 }
 
 .chart {
@@ -132,7 +132,7 @@
     overflow: hidden;
     height: 0.65rem;
     border-radius: 1rem;
-    background: var(--vida-off-white);
+    background: var(--surface);
 
     span {
       display: block;
@@ -143,7 +143,7 @@
   }
 
   &.muscle .bar span {
-    background: var(--vida-charcoal);
+    background: var(--muted);
   }
 }
 

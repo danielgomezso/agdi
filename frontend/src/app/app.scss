@@ -6,9 +6,9 @@
 }
 
 .site-header {
-  border-bottom: 1px solid #e3e8e4;
-  background: var(--vida-white);
-  color: var(--vida-charcoal);
+  border-bottom: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 nav {
@@ -87,9 +87,9 @@ nav {
 
 :host:has(.agdi-page) {
   .site-header {
-    background: var(--agdi-black);
-    border-color: #3a3a3a;
-    color: var(--agdi-white);
+    background: var(--surface);
+    border-color: var(--edge);
+    color: var(--ink);
     .vida-logo {
       display: none;
     }
@@ -99,8 +99,8 @@ nav {
   }
 
   footer {
-    background: var(--agdi-black);
-    color: var(--agdi-white);
+    background: var(--surface);
+    color: var(--ink);
     border-color: #3a3a3a;
   }
 }
@@ -129,8 +129,9 @@ footer {
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   padding: 1rem;
-  border-top: 1px solid #e0e0e0;
-  background: var(--agdi-off-white);
+  border-top: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 :host:has(.login-page) footer .platform-seal,
@@ -138,15 +139,24 @@ footer {
   display: none;
 }
 
-:host:has(.landing-page) {
-  .site-header,
-  footer {
-    background: #141414;
-    color: var(--vida-white);
-    border-color: #414141;
-  }
+.navigation .register-link {
+  color: var(--vida-charcoal);
+}
 
-  .register-link {
-    color: var(--vida-charcoal);
+.language-options {
+  display: inline-flex;
+  align-items: center;
+  button {
+    color: inherit;
+    border: none;
+    font-weight: 500;
+    background: transparent;
+    cursor: pointer;
+    min-height: 2.4rem;
+  }
+  [aria-pressed='true'] {
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 }

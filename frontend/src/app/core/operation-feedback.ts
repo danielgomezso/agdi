@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { TranslationService } from './translation.service';
+import { Component, inject, input } from '@angular/core';
 import { Operation } from './gym-api';
 
 @Component({
@@ -7,12 +8,12 @@ import { Operation } from './gym-api';
     @if (operation().feedback(); as message) {
       <div class="feedback" [class]="message.kind">
         <span [attr.role]="message.kind === 'success' ? 'status' : 'alert'">{{
-          message.text
+          language.text(message.text)
         }}</span>
         <button
           type="button"
           class="feedback-close"
-          aria-label="Cerrar aviso"
+          [attr.aria-label]="language.text('Cerrar aviso')"
           (click)="operation().dismiss()"
         >
           ×
@@ -22,5 +23,6 @@ import { Operation } from './gym-api';
   `,
 })
 export class OperationFeedback {
+  protected readonly language = inject(TranslationService);
   readonly operation = input.required<Operation>();
 }

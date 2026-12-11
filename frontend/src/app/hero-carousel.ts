@@ -1,3 +1,4 @@
+import { TranslationService } from './core/translation.service';
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { defaultHeroImages, heroSlides } from './core/landing-design';
 
@@ -9,6 +10,7 @@ const slideDuration = 6500;
   styleUrl: './hero-carousel.scss',
 })
 export class HeroCarousel {
+  protected readonly language = inject(TranslationService);
   readonly images = input<string | null>();
   private readonly failed = signal<string[]>([]);
   protected readonly slides = computed(() => {

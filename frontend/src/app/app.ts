@@ -1,5 +1,7 @@
+import { ThemeService } from './core/theme.service';
+import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
-import { Component, computed, DestroyRef, inject } from '@angular/core';
+import { Component, computed, effect, DestroyRef, inject } from '@angular/core';
 import {
   NavigationStart,
   Router,
@@ -24,6 +26,8 @@ import { homeFor, SessionStore } from './core/session';
   templateUrl: './app.html',
 })
 export class App {
+  protected readonly theme = inject(ThemeService);
+  protected readonly language = inject(TranslationService);
   private readonly api = inject(GymApi);
   private readonly sessions = inject(SessionStore);
   private readonly router = inject(Router);
@@ -44,6 +48,12 @@ export class App {
   protected readonly feedback = new Operation();
 
   constructor() {
+    effect(() => {
+      this.router.lastSuccessfulNavigation();
+      let route = this.router.routerState.snapshot.root;
+      while (route.firstChild) route = route.firstChild;
+      document.title = this.language.text(route.title ?? 'Vida Fitness');
+    });
     this.api.initializeDemo();
     const navigation = this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) this.feedback.clear();

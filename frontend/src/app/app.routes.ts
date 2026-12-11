@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { Administration } from './administration';
 import { roleGuard } from './core/session';
 import { Login } from './login';
 import { Portal } from './portal';
@@ -24,7 +23,7 @@ export const routes: Routes = [
   },
   {
     path: 'admin',
-    component: Administration,
+    loadComponent: () => import('./administration').then((module) => module.Administration),
     title: 'Administración | AGDI',
     canActivate: [roleGuard],
     data: { roles: ['ADMIN'] },

@@ -70,10 +70,6 @@ export function requestTitle(request: ChangeRequest): string {
   return request.type === 'BRANCH' ? 'Cambio de sede' : 'Cambio de plan';
 }
 
-export function formatAmount(amount: number, currency: string): string {
-  return new Intl.NumberFormat('es-CR', { style: 'currency', currency }).format(amount);
-}
-
 export function coveredThisMonth(billing: Billing): boolean {
   const monthStart = `${billing.gracePeriodEndsOn.slice(0, 7)}-01`;
   const date = today();

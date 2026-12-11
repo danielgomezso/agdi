@@ -1,27 +1,30 @@
 <section class="brand-content dashboard">
   <div class="page-heading">
     @if (clientName(); as name) {
-      <h1>Hola, {{ name }}</h1>
+      <h1>{{ language.text('Hola, {0}', name) }}</h1>
     }
     @if (profile(); as client) {
-      <p class="branch-name">{{ branchName(client.branchId) }}</p>
+      <p class="branch-name">{{ language.text(branchName(client.branchId)) }}</p>
     }
   </div>
   @if (billing()?.status === 'OVERDUE') {
     <aside class="overdue-banner" role="alert">
-      <strong>Tu membresía tiene un pago pendiente</strong>
+      <strong>{{ language.text('Tu membresía tiene un pago pendiente') }}</strong>
       <p>
-        Acércate a tu sede más cercana para realizar el pago pendiente y recuperar el acceso
-        completo a reservas y ediciones.
+        {{
+          language.text(
+            'Acércate a tu sede más cercana para realizar el pago pendiente y recuperar el acceso completo a reservas y ediciones.'
+          )
+        }}
       </p>
     </aside>
   }
   @if (loadOperation.busy() && !profile()) {
-    <p role="status">Cargando tu portal…</p>
+    <p role="status">{{ language.text('Cargando tu portal…') }}</p>
   }
   <app-operation-feedback [operation]="loadOperation" />
   @if (!loadOperation.busy() && !profile()) {
-    <button class="action secondary" (click)="load()">Reintentar</button>
+    <button class="action secondary" (click)="load()">{{ language.text('Reintentar') }}</button>
   }
   <app-operation-feedback class="sticky-feedback" [operation]="saveOperation" />
 
@@ -29,26 +32,26 @@
     @if (billing(); as membership) {
       <app-operation-feedback [operation]="membershipFeedback" />
 
-      <nav class="portal-navigation" aria-label="Secciones de mi cuenta">
+      <nav class="portal-navigation" [attr.aria-label]="language.text('Secciones de mi cuenta')">
         @for (view of views; track view.id) {
           <a
             [routerLink]="[]"
             [queryParams]="{ view: view.id === 'branch' ? null : view.id }"
             [attr.aria-current]="activeView() === view.id ? 'page' : null"
-            >{{ view.label }}</a
+            >{{ language.text(view.label) }}</a
           >
         }
       </nav>
 
       <div class="dashboard-grid" [hidden]="activeView() !== 'branch'">
         <section class="card wide" aria-labelledby="reserve-title">
-          <h2 id="reserve-title">Mi sede y cupos</h2>
+          <h2 id="reserve-title">{{ language.text('Mi sede y cupos') }}</h2>
           @if (homeBranch(); as branch) {
             @let open = branchStatus.isOpen(branch);
             <p>
               <strong>{{ branch.name }}</strong> ·
               <span class="branch-status" [class.open]="open">{{
-                open ? 'Abierto' : 'Cerrado'
+                language.text(open ? 'Abierto' : 'Cerrado')
               }}</span>
             </p>
             <p>{{ branch.address }}</p>
@@ -56,7 +59,7 @@
           <form (submit)="book($event)">
             <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
               <label
-                >Sede
+                >{{ language.text('Sede') }}
                 <select
                   #branch
                   [value]="selectedBranch()"
@@ -65,19 +68,22 @@
                 >
                   @for (item of branches(); track item.id) {
                     <option [value]="item.id" [selected]="item.id === selectedBranch()">
-                      {{ item.name }}
+                      {{ language.text(item.name) }}
                     </option>
                   }
                 </select>
               </label>
-              <div class="actions week-navigation" aria-label="Navegar por semanas">
+              <div
+                class="actions week-navigation"
+                [attr.aria-label]="language.text('Navegar por semanas')"
+              >
                 <button
                   class="action small secondary"
                   type="button"
                   [disabled]="weekStart() <= today || slotsOperation.busy()"
                   (click)="shiftWeek(-1)"
                 >
-                  Semana anterior
+                  {{ language.text('Semana anterior') }}
                 </button>
                 <button
                   class="action small secondary"
@@ -85,10 +91,14 @@
                   [disabled]="slotsOperation.busy()"
                   (click)="shiftWeek(1)"
                 >
-                  Semana siguiente
+                  {{ language.text('Semana siguiente') }}
                 </button>
               </div>
-              <div class="week-days" role="group" aria-label="Calendario semanal de reservas">
+              <div
+                class="week-days"
+                role="group"
+                [attr.aria-label]="language.text('Calendario semanal de reservas')"
+              >
                 @for (day of calendarDays(); track day.date) {
                   <button
                     class="action"
@@ -98,17 +108,20 @@
                     [disabled]="day.date < today || slotsOperation.busy()"
                     (click)="setDate(day.date)"
                   >
-                    <strong>{{ day.label }}</strong><time [attr.datetime]="day.date"
+                    <strong>{{ language.text(day.label) }}</strong><time [attr.datetime]="day.date"
                       >{{ day.date.slice(8) }}/{{ day.date.slice(5, 7) }}</time
                     >
                     @if (!accountRestricted() && !slotsOperation.busy() && day.date >= today) {
-                      <span>{{ day.count }} {{ day.count === 1 ? 'horario' : 'horarios' }}</span>
+                      <span
+                        >{{ day.count }}
+                        {{ language.text(day.count === 1 ? 'horario' : 'horarios') }}</span
+                      >
                     }
                   </button>
                 }
               </div>
               <label
-                >Horario
+                >{{ language.text('Horario') }}
                 <select
                   #slot
                   name="startsAt"
@@ -118,14 +131,22 @@
                   (change)="selectedSlot.set(slot.value)"
                 >
                   <option value="">
-                    {{ slots().length ? 'Selecciona un horario' : 'Sin horarios disponibles' }}
+                    {{
+                      language.text(
+                        slots().length ? 'Selecciona un horario' : 'Sin horarios disponibles'
+                      )
+                    }}
                   </option>
                   @for (item of slots(); track item.startsAt) {
                     <option [value]="item.startsAt" [disabled]="item.remaining === 0">
-                      {{ item.startsAt.slice(0, 5) }}–{{ item.endsAt.slice(0, 5) }} ({{
-                        item.remaining
+                      {{
+                        language.text(
+                          '{0}–{1} ({2} cupos)',
+                          item.startsAt.slice(0, 5),
+                          item.endsAt.slice(0, 5),
+                          item.remaining
+                        )
                       }}
-                      cupos)
                     </option>
                   }
                 </select>
@@ -135,28 +156,30 @@
                 type="submit"
                 [disabled]="!selectedSlot() || slotsOperation.busy()"
               >
-                Reservar
+                {{ language.text('Reservar') }}
               </button>
             </fieldset>
           </form>
           @if (slotsOperation.busy()) {
-            <p role="status">Cargando horarios…</p>
+            <p role="status">{{ language.text('Cargando horarios…') }}</p>
           }
           <app-operation-feedback [operation]="slotsOperation" />
           @if (slotsOperation.failed()) {
-            <button class="action secondary" (click)="loadSlots()">Reintentar horarios</button>
+            <button class="action secondary" (click)="loadSlots()">
+              {{ language.text('Reintentar horarios') }}
+            </button>
           }
         </section>
 
         <section class="card" aria-labelledby="reservations-title">
-          <h2 id="reservations-title">Mis reservas</h2>
+          <h2 id="reservations-title">{{ language.text('Mis reservas') }}</h2>
           <ul class="record-list">
             @for (reservation of reservations(); track reservation.id) {
               <li>
                 <strong>{{ reservation.date }} · {{ reservation.startsAt.slice(0, 5) }}</strong>
                 <p>
-                  {{ branchName(reservation.branchId) }} ·
-                  {{ reservationLabels[reservation.status] }}
+                  {{ language.text(branchName(reservation.branchId)) }} ·
+                  {{ language.text(reservationLabels[reservation.status]) }}
                 </p>
                 @if (!accountRestricted() && canCancel(reservation)) {
                   <button
@@ -164,23 +187,23 @@
                     [disabled]="saveOperation.busy()"
                     (click)="cancel(reservation.id)"
                   >
-                    Cancelar reserva
+                    {{ language.text('Cancelar reserva') }}
                   </button>
                 }
               </li>
             } @empty {
-              <li>Aún no tienes reservas.</li>
+              <li>{{ language.text('Aún no tienes reservas.') }}</li>
             }
           </ul>
         </section>
 
         <section class="card" aria-labelledby="change-title">
-          <h2 id="change-title">Solicitudes de cambio</h2>
+          <h2 id="change-title">{{ language.text('Solicitudes de cambio') }}</h2>
           <form (submit)="submitChange($event)">
             <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
               <div class="form-grid">
                 <label
-                  >Tipo de cambio
+                  >{{ language.text('Tipo de cambio') }}
                   <select
                     #type
                     [value]="requestType()"
@@ -189,30 +212,32 @@
                       target.value = ''
                     "
                   >
-                    <option value="BRANCH">Sede</option>
-                    <option value="MEMBERSHIP">Plan</option>
+                    <option value="BRANCH">{{ language.text('Sede') }}</option>
+                    <option value="MEMBERSHIP">{{ language.text('Plan') }}</option>
                   </select>
                 </label>
                 <label
-                  >Destino
+                  >{{ language.text('Destino') }}
                   <select #target name="targetId" required>
-                    <option value="">Selecciona una opción</option>
+                    <option value="">{{ language.text('Selecciona una opción') }}</option>
                     @for (item of requestTargets(); track item.id) {
-                      <option [value]="item.id">{{ item.name }}</option>
+                      <option [value]="item.id">{{ language.text(item.name) }}</option>
                     }
                   </select>
                 </label>
               </div>
               <label
-                >Motivo <textarea name="details" required maxlength="1000" rows="2"></textarea>
+                >{{ language.text('Motivo') }}
+                <textarea name="details" required maxlength="1000" rows="2"></textarea>
               </label>
-              <button class="action" type="submit">Enviar solicitud</button>
+              <button class="action" type="submit">{{ language.text('Enviar solicitud') }}</button>
             </fieldset>
           </form>
           <ul class="record-list">
             @for (request of changes(); track request.id) {
               <li>
-                {{ requestTitle(request) }} · {{ requestLabels[request.status] }} ·
+                {{ language.text(requestTitle(request)) }} ·
+                {{ language.text(requestLabels[request.status]) }} ·
                 {{ request.requestedOn }}
               </li>
             }
@@ -222,8 +247,8 @@
 
       <div class="dashboard-grid" [hidden]="activeView() !== 'routines'">
         <section class="card wide" aria-labelledby="routine-title">
-          <h2 id="routine-title">Mis rutinas</h2>
-          <div class="actions" role="group" aria-label="Tipo de rutina">
+          <h2 id="routine-title">{{ language.text('Mis rutinas') }}</h2>
+          <div class="actions" role="group" [attr.aria-label]="language.text('Tipo de rutina')">
             <button
               class="action"
               type="button"
@@ -231,7 +256,7 @@
               [attr.aria-pressed]="routineTab() === 'assigned'"
               (click)="clearFeedback(); routineTab.set('assigned')"
             >
-              Rutina asignada
+              {{ language.text('Rutina asignada') }}
             </button>
             <button
               class="action"
@@ -240,10 +265,14 @@
               [attr.aria-pressed]="routineTab() === 'personal'"
               (click)="clearFeedback(); routineTab.set('personal')"
             >
-              Rutina personal
+              {{ language.text('Rutina personal') }}
             </button>
           </div>
-          <div class="actions routine-days" role="group" aria-label="Día de entrenamiento">
+          <div
+            class="actions routine-days"
+            role="group"
+            [attr.aria-label]="language.text('Día de entrenamiento')"
+          >
             @for (day of weekdays; track day; let index = $index) {
               <button
                 class="action small"
@@ -251,57 +280,67 @@
                 [attr.aria-pressed]="routineDay() === index + 1"
                 (click)="routineDay.set(index + 1)"
               >
-                {{ day }}
+                {{ language.text(day) }}
               </button>
             }
           </div>
           @if (routineTab() === 'assigned') {
             @for (routine of assignments(); track routine.id) {
-              <h3>{{ routine.name }}</h3>
-              <p>{{ routine.goal }}</p>
+              <h3>{{ language.text(routine.name) }}</h3>
+              <p>{{ language.text(routine.goal) }}</p>
               <ul class="record-list">
                 @for (assignment of routine.exercises; track assignment.exerciseOrder) {
                   <li>
                     @let item = exercise(assignment.exerciseId);
-                    <strong>{{ item?.name ?? 'Ejercicio' }}</strong>
+                    <strong>{{ language.text(item?.name ?? 'Ejercicio') }}</strong>
                     <p>
-                      {{ assignment.setCount }} series
+                      {{ language.text('{0} series', assignment.setCount) }}
                       @if (assignment.repetitionCount) {
-                        · {{ assignment.repetitionCount }} repeticiones
+                        {{ language.text('· {0} repeticiones', assignment.repetitionCount) }}
                       }
                       @if (assignment.durationSeconds) {
-                        · {{ assignment.durationSeconds }} s de ejercicio
+                        {{ language.text('· {0} s de ejercicio', assignment.durationSeconds) }}
                       }
-                      · {{ assignment.restSeconds }} s de descanso
+                      {{ language.text('· {0} s de descanso', assignment.restSeconds) }}
                     </p>
                     @if (item) {
-                      <p><strong>Equipo:</strong> {{ item.equipment }}</p>
-                      <p><strong>Paso a paso</strong></p>
+                      <p>
+                        <strong>{{ language.text('Equipo:') }}</strong>
+                        {{ language.text(item.equipment) }}
+                      </p>
+                      <p>
+                        <strong>{{ language.text('Paso a paso') }}</strong>
+                      </p>
                       <ol class="exercise-steps">
                         @for (step of exerciseSteps(item.instructions); track $index) {
-                          <li>{{ step }}</li>
+                          <li>{{ language.text(step) }}</li>
                         }
                       </ol>
                     }
                   </li>
                 } @empty {
-                  <li>No hay ejercicios asignados para este día.</li>
+                  <li>{{ language.text('No hay ejercicios asignados para este día.') }}</li>
                 }
               </ul>
             } @empty {
-              <p>Aún no tienes rutinas asignadas.</p>
+              <p>{{ language.text('Aún no tienes rutinas asignadas.') }}</p>
             }
             @if (rules().length) {
-              <h3>Reglas generales</h3>
+              <h3>{{ language.text('Reglas generales') }}</h3>
               <ul class="record-list">
                 @for (rule of rules(); track rule.code) {
                   <li>
-                    <strong>{{ rule.title }}</strong>
-                    <p class="training-instructions">{{ rule.instructions }}</p>
+                    <strong>{{ language.text(rule.title) }}</strong>
+                    <p class="training-instructions">{{ language.text(rule.instructions) }}</p>
                     @if (rule.setRestSeconds != null && rule.exerciseRestSeconds != null) {
                       <p>
-                        {{ rule.setRestSeconds }} s entre series · {{ rule.exerciseRestSeconds }} s
-                        entre ejercicios
+                        {{
+                          language.text(
+                            '{0} s entre series · {1} s entre ejercicios',
+                            rule.setRestSeconds,
+                            rule.exerciseRestSeconds
+                          )
+                        }}
                       </p>
                     }
                   </li>
@@ -312,7 +351,9 @@
             <form (submit)="savePersonalRoutine($event)">
               <fieldset [disabled]="accountRestricted() || saveOperation.busy()">
                 <label
-                  >Ejercicios del {{ weekdays[routineDay() - 1] }}
+                  >{{
+                    language.text('Ejercicios del {0}', language.text(weekdays[routineDay() - 1]))
+                  }}
                   <textarea
                     #exercises
                     name="exercises"
@@ -320,10 +361,14 @@
                     maxlength="2000"
                     [value]="personalText()"
                     (input)="editPersonalRoutine(exercises.value)"
-                    placeholder="Anota tus ejercicios, series y repeticiones."
+                    [attr.placeholder]="
+                      language.text('Anota tus ejercicios, series y repeticiones.')
+                    "
                   ></textarea>
                 </label>
-                <button class="action" type="submit">Guardar rutina personal</button>
+                <button class="action" type="submit">
+                  {{ language.text('Guardar rutina personal') }}
+                </button>
               </fieldset>
             </form>
           }
@@ -332,11 +377,11 @@
 
       <div class="dashboard-grid" [hidden]="activeView() !== 'membership'">
         <section class="card" aria-labelledby="profile-title">
-          <h2 id="profile-title">Mi ficha</h2>
+          <h2 id="profile-title">{{ language.text('Mi ficha') }}</h2>
           <p>
             {{ client.email }}
             @if (client.age !== null) {
-              · {{ client.age }} años
+              {{ language.text('· {0} años', client.age) }}
             }
           </p>
           @if (accountRestricted()) {
@@ -344,22 +389,22 @@
               <strong>{{ client.firstName }} {{ client.lastName }}</strong>
             </p>
             @if (client.birthDate) {
-              <p>Fecha de nacimiento: {{ client.birthDate }}</p>
+              <p>{{ language.text('Fecha de nacimiento: {0}', client.birthDate) }}</p>
             }
           } @else {
             <form (submit)="updateProfile($event)">
               <fieldset [disabled]="saveOperation.busy()">
                 <div class="form-grid">
                   <label
-                    >Nombre
+                    >{{ language.text('Nombre') }}
                     <input name="firstName" required maxlength="80" [value]="client.firstName"
                   /></label>
                   <label
-                    >Apellidos
+                    >{{ language.text('Apellidos') }}
                     <input name="lastName" required maxlength="100" [value]="client.lastName"
                   /></label>
                   <label
-                    >Fecha de nacimiento
+                    >{{ language.text('Fecha de nacimiento') }}
                     <input
                       name="birthDate"
                       type="date"
@@ -368,50 +413,53 @@
                       [value]="client.birthDate"
                   /></label>
                 </div>
-                <button class="action" type="submit">Guardar perfil</button>
+                <button class="action" type="submit">{{ language.text('Guardar perfil') }}</button>
               </fieldset>
             </form>
           }
         </section>
 
         <section class="card" aria-labelledby="billing-title">
-          <h2 id="billing-title">Mi suscripción</h2>
+          <h2 id="billing-title">{{ language.text('Mi suscripción') }}</h2>
           <p>
-            <strong>{{ packageName(membership.packageId) }}</strong> ·
-            {{ membershipLabels[membership.status] }}
+            <strong>{{ language.text(packageName(membership.packageId)) }}</strong> ·
+            {{ language.text(membershipLabels[membership.status]) }}
           </p>
-          <h3>Estado de cuenta</h3>
+          <h3>{{ language.text('Estado de cuenta') }}</h3>
           <ul class="record-list">
             @for (payment of membership.payments; track payment.id) {
               <li>
                 {{ payment.paidOn ?? payment.dueOn }} ·
-                {{ formatAmount(payment.amountDue, payment.currencyCode) }} ·
-                {{ paymentLabels[payment.status] }}
+                {{ language.formatAmount(payment.amountDue, payment.currencyCode) }} ·
+                {{ language.text(paymentLabels[payment.status]) }}
               </li>
             } @empty {
-              <li>Aún no hay pagos registrados.</li>
+              <li>{{ language.text('Aún no hay pagos registrados.') }}</li>
             }
           </ul>
         </section>
 
         <section class="card wide" aria-labelledby="measurements-title">
-          <h2 id="measurements-title">Mis mediciones</h2>
-          <h3>Peso (kg)</h3>
-          <ul class="chart" aria-label="Evolución del peso en kilogramos">
+          <h2 id="measurements-title">{{ language.text('Mis mediciones') }}</h2>
+          <h3>{{ language.text('Peso (kg)') }}</h3>
+          <ul class="chart" [attr.aria-label]="language.text('Evolución del peso en kilogramos')">
             @for (item of weightSeries(); track $index) {
               <li>
                 <time [attr.datetime]="item.date">{{ item.date }}</time><span
                   class="bar"
                   aria-hidden="true"
                   ><span [style.width.%]="(item.value / weightScale()) * 100"></span></span
-                ><strong>{{ item.value }} kg</strong>
+                ><strong>{{ language.text('{0} kg', item.value) }}</strong>
               </li>
             } @empty {
-              <li>Aún no hay mediciones de peso.</li>
+              <li>{{ language.text('Aún no hay mediciones de peso.') }}</li>
             }
           </ul>
-          <h3>Musculatura (%)</h3>
-          <ul class="chart muscle" aria-label="Evolución del porcentaje de masa muscular">
+          <h3>{{ language.text('Musculatura (%)') }}</h3>
+          <ul
+            class="chart muscle"
+            [attr.aria-label]="language.text('Evolución del porcentaje de masa muscular')"
+          >
             @for (item of muscleSeries(); track $index) {
               <li>
                 <time [attr.datetime]="item.date">{{ item.date }}</time><span
@@ -421,7 +469,7 @@
                 ><strong>{{ item.value }} %</strong>
               </li>
             } @empty {
-              <li>Aún no hay mediciones de masa muscular.</li>
+              <li>{{ language.text('Aún no hay mediciones de masa muscular.') }}</li>
             }
           </ul>
         </section>
@@ -430,31 +478,35 @@
       <div class="dashboard-grid" [hidden]="activeView() !== 'nutrition'">
         @if (plans(); as nutrition) {
           <section class="card wide" aria-labelledby="nutrition-title">
-            <h2 id="nutrition-title">Mi nutrición</h2>
+            <h2 id="nutrition-title">{{ language.text('Mi nutrición') }}</h2>
             @for (plan of nutrition; track plan.id) {
-              <h3>{{ plan.title }}</h3>
+              <h3>{{ language.text(plan.title) }}</h3>
               @if (plan.mealSchedule) {
-                <h4>Comidas por tiempo</h4>
-                <p class="nutrition-text">{{ plan.mealSchedule }}</p>
+                <h4>{{ language.text('Comidas por tiempo') }}</h4>
+                <p class="nutrition-text">{{ language.text(plan.mealSchedule) }}</p>
               }
-              <p class="nutrition-text">{{ plan.guidance }}</p>
-              <h4>Alimentos recomendados</h4>
+              <p class="nutrition-text">{{ language.text(plan.guidance) }}</p>
+              <h4>{{ language.text('Alimentos recomendados') }}</h4>
               <p class="nutrition-text">
-                {{ plan.allowedFoods || 'Tu plan aún no incluye esta lista.' }}
+                {{ language.text(plan.allowedFoods || 'Tu plan aún no incluye esta lista.') }}
               </p>
-              <h4>Alimentos a evitar</h4>
+              <h4>{{ language.text('Alimentos a evitar') }}</h4>
               <p class="nutrition-text">
-                {{ plan.restrictedFoods || 'Tu plan aún no incluye esta lista.' }}
+                {{ language.text(plan.restrictedFoods || 'Tu plan aún no incluye esta lista.') }}
               </p>
             } @empty {
-              <p>Aún no hay planes nutricionales activos.</p>
+              <p>{{ language.text('Aún no hay planes nutricionales activos.') }}</p>
             }
-            <p class="hydration">Lleva tu botella y aprovecha las pausas para tomar agua.</p>
+            <p class="hydration">
+              {{ language.text('Lleva tu botella y aprovecha las pausas para tomar agua.') }}
+            </p>
           </section>
         } @else {
           <section class="card wide" aria-labelledby="nutrition-title">
-            <h2 id="nutrition-title">Mi nutrición</h2>
-            <p>El módulo de nutrición aún no está habilitado para tu cuenta.</p>
+            <h2 id="nutrition-title">{{ language.text('Mi nutrición') }}</h2>
+            <p>
+              {{ language.text('El módulo de nutrición aún no está habilitado para tu cuenta.') }}
+            </p>
           </section>
         }
       </div>

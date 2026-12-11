@@ -1,54 +1,66 @@
 <section class="brand-content dashboard">
   <div class="page-heading">
-    <h1>{{ trainer ? 'Entrenamiento' : 'Nutrición' }}</h1>
+    <h1>{{ language.text(trainer ? 'Entrenamiento' : 'Nutrición') }}</h1>
     @if (profile(); as staff) {
-      <p>{{ staff.firstName }} {{ staff.lastName }} · Vida Fitness</p>
-      <p><strong>Sedes asignadas:</strong> {{ assignedBranchNames(staff.branchIds) }}</p>
+      <p>{{ language.text('{0} {1} · Vida Fitness', staff.firstName, staff.lastName) }}</p>
+      <p>
+        <strong>{{ language.text('Sedes asignadas:') }}</strong>
+        {{ language.text(assignedBranchNames(staff.branchIds)) }}
+      </p>
     }
   </div>
   @if (loadOperation.busy()) {
-    <p role="status">Cargando tu equipo…</p>
+    <p role="status">{{ language.text('Cargando tu equipo…') }}</p>
   }
   <app-operation-feedback [operation]="loadOperation" />
   @if (!loadOperation.busy() && !profile()) {
-    <button class="action secondary" (click)="load()">Reintentar</button>
+    <button class="action secondary" (click)="load()">{{ language.text('Reintentar') }}</button>
   }
   <app-operation-feedback class="sticky-feedback" [operation]="operation" />
   <section class="card staff-attendance" aria-labelledby="staff-attendance-title">
     <div>
-      <h2 id="staff-attendance-title">Asistencia del personal</h2>
+      <h2 id="staff-attendance-title">{{ language.text('Asistencia del personal') }}</h2>
       @if (shift(); as latest) {
-        <p>{{ branchName(latest.branchId) }}</p>
-        <p>Entrada · {{ shiftTime(latest.checkedInAt, latest.branchId) }}</p>
+        <p>{{ language.text(branchName(latest.branchId)) }}</p>
+        <p>
+          {{
+            language.text(
+              'Entrada · {0}',
+              language.text(shiftTime(latest.checkedInAt, latest.branchId))
+            )
+          }}
+        </p>
         @if (latest.checkedOutAt; as checkout) {
-          <p>Salida · {{ shiftTime(checkout, latest.branchId) }}</p>
+          <p>
+            {{ language.text('Salida · {0}', language.text(shiftTime(checkout, latest.branchId))) }}
+          </p>
         }
       }
       <app-operation-feedback [operation]="attendanceOperation" />
     </div>
     <div class="actions">
       @if (attendanceOperation.busy()) {
-        <p role="status">Actualizando asistencia…</p>
+        <p role="status">{{ language.text('Actualizando asistencia…') }}</p>
       } @else if (!attendanceReady()) {
         <button class="action secondary" type="button" (click)="refreshAttendance()">
-          Consultar asistencia
+          {{ language.text('Consultar asistencia') }}
         </button>
       } @else {
         @if (!shiftOpen() && (profile()?.branchIds?.length ?? 0) > 1) {
           <label>
-            Sede para el turno
+            {{ language.text('Sede para el turno') }}
             <select
               [value]="attendanceBranch()"
               (change)="attendanceBranch.set(+$any($event.target).value)"
             >
               @for (id of profile()?.branchIds ?? []; track id) {
-                <option [value]="id">{{ branchName(id) }}</option>
+                <option [value]="id">{{ language.text(branchName(id)) }}</option>
               }
             </select>
           </label>
         }
         <button class="action" type="button" [disabled]="!profile()" (click)="markAttendance()">
-          {{ shiftOpen() ? 'Marcar salida' : 'Marcar entrada' }}
+          {{ language.text(shiftOpen() ? 'Marcar salida' : 'Marcar entrada') }}
         </button>
       }
     </div>
@@ -56,15 +68,17 @@
 
   @if (rules().length) {
     <details class="card staff-settings">
-      <summary>Reglas generales de entrenamiento</summary>
+      <summary>{{ language.text('Reglas generales de entrenamiento') }}</summary>
       @for (rule of rules(); track rule.code) {
         <form (submit)="saveRule($event, rule)">
           <fieldset [disabled]="operation.busy()">
-            <legend>{{ rule.code === 'REST' ? 'Descansos' : 'Calentamiento general' }}</legend>
+            <legend>
+              {{ language.text(rule.code === 'REST' ? 'Descansos' : 'Calentamiento general') }}
+            </legend>
             @if (rule.code === 'REST') {
               <div class="form-grid">
                 <label
-                  >Entre series (segundos)
+                  >{{ language.text('Entre series (segundos)') }}
                   <input
                     name="setRestSeconds"
                     type="number"
@@ -75,7 +89,7 @@
                   />
                 </label>
                 <label
-                  >Entre ejercicios (segundos)
+                  >{{ language.text('Entre ejercicios (segundos)') }}
                   <input
                     name="exerciseRestSeconds"
                     type="number"
@@ -88,7 +102,9 @@
               </div>
             }
             <label
-              >{{ rule.code === 'REST' ? 'Indicaciones' : 'Rutina de calentamiento' }}
+              >{{
+                language.text(rule.code === 'REST' ? 'Indicaciones' : 'Rutina de calentamiento')
+              }}
               <textarea
                 name="instructions"
                 required
@@ -97,7 +113,9 @@
               ></textarea>
             </label>
             <button class="action secondary" type="submit">
-              {{ rule.code === 'REST' ? 'Guardar descansos' : 'Guardar calentamiento' }}
+              {{
+                language.text(rule.code === 'REST' ? 'Guardar descansos' : 'Guardar calentamiento')
+              }}
             </button>
           </fieldset>
         </form>
@@ -108,7 +126,7 @@
   @if (profile()) {
     <section class="card staff-roster" aria-labelledby="staff-clients-title">
       <h2 id="staff-clients-title">
-        {{ trainer ? 'Clientes de tus sedes' : 'Clientes con nutrición habilitada' }}
+        {{ language.text(trainer ? 'Clientes de tus sedes' : 'Clientes con nutrición habilitada') }}
       </h2>
       <ul class="staff-clients">
         @for (item of clients(); track item.id) {
@@ -124,12 +142,12 @@
               @if (trainer) {
                 <span>
                   @if (item.age !== null) {
-                    {{ item.age }} años ·
+                    {{ language.text('{0} años ·', item.age) }}
                   }
                   @if (item.weightKg !== null && item.heightCm !== null) {
-                    {{ item.weightKg }} kg · {{ item.heightCm }} cm
+                    {{ language.text('{0} kg · {1} cm', item.weightKg, item.heightCm) }}
                   } @else {
-                    Sin peso ni estatura registrados
+                    {{ language.text('Sin peso ni estatura registrados') }}
                   }
                 </span>
               }
@@ -138,9 +156,11 @@
         } @empty {
           <li>
             {{
-              trainer
-                ? 'Tus sedes aún no tienen clientes registrados.'
-                : 'Tus sedes aún no tienen clientes con nutrición habilitada.'
+              language.text(
+                trainer
+                  ? 'Tus sedes aún no tienen clientes registrados.'
+                  : 'Tus sedes aún no tienen clientes con nutrición habilitada.'
+              )
             }}
           </li>
         }
@@ -148,21 +168,25 @@
     </section>
   }
   @if (clientOperation.busy()) {
-    <p role="status">Cargando ficha de cliente…</p>
+    <p role="status">{{ language.text('Cargando ficha de cliente…') }}</p>
   }
   <app-operation-feedback [operation]="clientOperation" />
   @if (selected() && !details() && !clientOperation.busy()) {
-    <button class="action secondary" (click)="loadClient()">Reintentar ficha</button>
+    <button class="action secondary" (click)="loadClient()">
+      {{ language.text('Reintentar ficha') }}
+    </button>
   }
   @if (details(); as item) {
     <div class="dashboard-grid">
       <section class="card" aria-labelledby="staff-care-title">
-        <h2 id="staff-care-title">{{ trainer ? 'Rutinas' : 'Planes nutricionales' }}</h2>
-        <p>{{ selected()?.firstName }} {{ selected()?.lastName }}</p>
+        <h2 id="staff-care-title">
+          {{ language.text(trainer ? 'Rutinas' : 'Planes nutricionales') }}
+        </h2>
+        <p>{{ language.text(selected()?.firstName) }} {{ language.text(selected()?.lastName) }}</p>
         @if (trainer) {
           @if (!showRoutineForm()) {
             <button class="action" [disabled]="operation.busy()" (click)="editRoutine(null)">
-              Nueva rutina
+              {{ language.text('Nueva rutina') }}
             </button>
           }
           @if (showRoutineForm()) {
@@ -173,37 +197,51 @@
               (click)="clearFeedback(); showExerciseForm.set(!showExerciseForm())"
               [attr.aria-expanded]="showExerciseForm()"
             >
-              {{ showExerciseForm() ? 'Cerrar catálogo' : 'Crear ejercicio en el catálogo' }}
+              {{
+                language.text(
+                  showExerciseForm() ? 'Cerrar catálogo' : 'Crear ejercicio en el catálogo'
+                )
+              }}
             </button>
             @if (showExerciseForm()) {
               <form class="catalog-form" (submit)="saveExercise($event)">
                 <fieldset [disabled]="operation.busy()">
-                  <legend>Nuevo ejercicio</legend>
+                  <legend>{{ language.text('Nuevo ejercicio') }}</legend>
                   <div class="form-grid">
-                    <label>Nombre <input name="name" required maxlength="120" /></label>
                     <label
-                      >Grupo muscular <input name="muscleGroup" required maxlength="80"
+                      >{{ language.text('Nombre') }} <input name="name" required maxlength="120"
                     /></label>
                     <label
-                      >Equipo
-                      <input name="equipment" required maxlength="200" placeholder="Peso corporal"
+                      >{{ language.text('Grupo muscular') }}
+                      <input name="muscleGroup" required maxlength="80"
+                    /></label>
+                    <label
+                      >{{ language.text('Equipo') }}
+                      <input
+                        name="equipment"
+                        required
+                        maxlength="200"
+                        [attr.placeholder]="language.text('Peso corporal')"
                     /></label>
                   </div>
                   <label
-                    >Paso a paso <textarea name="instructions" required maxlength="2000"></textarea>
+                    >{{ language.text('Paso a paso') }}
+                    <textarea name="instructions" required maxlength="2000"></textarea>
                   </label>
-                  <button class="action secondary" type="submit">Añadir al catálogo</button>
+                  <button class="action secondary" type="submit">
+                    {{ language.text('Añadir al catálogo') }}
+                  </button>
                 </fieldset>
               </form>
             }
             <form (submit)="saveRoutine($event)">
               <fieldset [disabled]="operation.busy()">
                 <label
-                  >Nombre de la rutina
+                  >{{ language.text('Nombre de la rutina') }}
                   <input name="name" required maxlength="120" [value]="editedRoutine()?.name ?? ''"
                 /></label>
                 <label
-                  >Objetivo
+                  >{{ language.text('Objetivo') }}
                   <textarea
                     name="goal"
                     required
@@ -213,7 +251,7 @@
                 </label>
                 <div class="form-grid">
                   <label
-                    >Inicio
+                    >{{ language.text('Inicio') }}
                     <input
                       name="startsOn"
                       type="date"
@@ -221,10 +259,15 @@
                       [value]="editedRoutine()?.startsOn ?? today"
                   /></label>
                   <label
-                    >Fin <input name="endsOn" type="date" [value]="editedRoutine()?.endsOn ?? ''"
+                    >{{ language.text('Fin') }}
+                    <input name="endsOn" type="date" [value]="editedRoutine()?.endsOn ?? ''"
                   /></label>
                 </div>
-                <div class="actions staff-days" role="group" aria-label="Días de la rutina">
+                <div
+                  class="actions staff-days"
+                  role="group"
+                  [attr.aria-label]="language.text('Días de la rutina')"
+                >
                   @for (day of weekdays; track day; let dayIndex = $index) {
                     <button
                       class="action small secondary"
@@ -232,7 +275,7 @@
                       [attr.aria-pressed]="activeDay() === dayIndex + 1"
                       (click)="clearFeedback(); activeDay.set(dayIndex + 1)"
                     >
-                      {{ day }}
+                      {{ language.text(day) }}
                     </button>
                   }
                 </div>
@@ -246,18 +289,18 @@
                     (input)="captureExercise(index, exerciseRow)"
                   >
                     <label
-                      >Ejercicio
+                      >{{ language.text('Ejercicio') }}
                       <select [name]="'exercise-' + index" required>
-                        <option value="">Selecciona un ejercicio</option>
+                        <option value="">{{ language.text('Selecciona un ejercicio') }}</option>
                         @for (exercise of exercises(); track exercise.id) {
                           <option [value]="exercise.id" [selected]="exercise.id === row.exerciseId">
-                            {{ exercise.name }}
+                            {{ language.text(exercise.name) }}
                           </option>
                         }
                       </select>
                     </label>
                     <label
-                      >Series
+                      >{{ language.text('Series') }}
                       <input
                         [name]="'sets-' + index"
                         type="number"
@@ -267,7 +310,7 @@
                         [value]="row.setCount"
                     /></label>
                     <label
-                      >Repeticiones
+                      >{{ language.text('Repeticiones') }}
                       <input
                         [name]="'repetitions-' + index"
                         type="number"
@@ -276,7 +319,7 @@
                         [value]="row.repetitionCount ?? ''"
                     /></label>
                     <label
-                      >Duración (s)
+                      >{{ language.text('Duración (s)') }}
                       <input
                         [name]="'duration-' + index"
                         type="number"
@@ -285,7 +328,7 @@
                         [value]="row.durationSeconds ?? ''"
                     /></label>
                     <label
-                      >Descanso entre series (s)
+                      >{{ language.text('Descanso entre series (s)') }}
                       <input
                         [name]="'rest-' + index"
                         type="number"
@@ -299,11 +342,18 @@
                       type="button"
                       (click)="removeExerciseRow(index)"
                     >
-                      Quitar ejercicio
+                      {{ language.text('Quitar ejercicio') }}
                     </button>
                   </div>
                 } @empty {
-                  <p>{{ weekdays[activeDay() - 1] }} · Sin ejercicios.</p>
+                  <p>
+                    {{
+                      language.text(
+                        '{0} · Sin ejercicios.',
+                        language.text(weekdays[activeDay() - 1])
+                      )
+                    }}
+                  </p>
                 }
                 <div class="actions">
                   <button
@@ -312,9 +362,11 @@
                     [disabled]="exerciseRows().length >= 200"
                     (click)="addExerciseRow()"
                   >
-                    Añadir ejercicio al día
+                    {{ language.text('Añadir ejercicio al día') }}
                   </button>
-                  <button class="action" type="submit">Guardar rutina</button>
+                  <button class="action" type="submit">
+                    {{ language.text('Guardar rutina') }}
+                  </button>
                   <button
                     class="action secondary"
                     type="button"
@@ -322,7 +374,7 @@
                       clearFeedback(); showRoutineForm.set(false); showExerciseForm.set(false)
                     "
                   >
-                    Cancelar edición
+                    {{ language.text('Cancelar edición') }}
                   </button>
                 </div>
               </fieldset>
@@ -331,12 +383,12 @@
           <ul class="record-list">
             @for (routine of item.routines; track routine.id) {
               <li>
-                <strong>{{ routine.name }}</strong>
-                <p>{{ routine.goal }}</p>
+                <strong>{{ language.text(routine.name) }}</strong>
+                <p>{{ language.text(routine.goal) }}</p>
                 @for (day of weekdays; track day; let dayIndex = $index) {
                   @if (routine.exercises.some(isExerciseOnDay(dayIndex + 1))) {
                     <p>
-                      <strong>{{ day }}</strong>
+                      <strong>{{ language.text(day) }}</strong>
                     </p>
                     <ul>
                       @for (
@@ -345,8 +397,13 @@
                       ) {
                         @if (assignment.isoDayOfWeek === dayIndex + 1) {
                           <li>
-                            {{ exerciseName(assignment.exerciseId) }} ·
-                            {{ assignment.setCount }} series
+                            {{
+                              language.text(
+                                '{0} · {1} series',
+                                language.text(exerciseName(assignment.exerciseId)),
+                                assignment.setCount
+                              )
+                            }}
                           </li>
                         }
                       }
@@ -359,38 +416,40 @@
                     [disabled]="operation.busy()"
                     (click)="editRoutine(routine)"
                   >
-                    Editar rutina
+                    {{ language.text('Editar rutina') }}
                   </button>
                 }
               </li>
             } @empty {
-              <li>Sin rutinas asignadas.</li>
+              <li>{{ language.text('Sin rutinas asignadas.') }}</li>
             }
           </ul>
         } @else {
           @if (!showNutritionForm()) {
             <button class="action" [disabled]="operation.busy()" (click)="editPlan(null)">
-              Nuevo plan nutricional
+              {{ language.text('Nuevo plan nutricional') }}
             </button>
           }
           @if (showNutritionForm()) {
             <form (submit)="savePlan($event)">
               <fieldset [disabled]="operation.busy()">
                 <label
-                  >Título
+                  >{{ language.text('Título') }}
                   <input name="title" required maxlength="120" [value]="editedPlan()?.title ?? ''"
                 /></label>
                 <label
-                  >Comidas por tiempo
+                  >{{ language.text('Comidas por tiempo') }}
                   <textarea
                     name="mealSchedule"
                     maxlength="2000"
-                    placeholder="Desayuno — …&#10;Almuerzo — …&#10;Merienda — …&#10;Cena — …"
+                    [attr.placeholder]="
+                      language.text('Desayuno — …\nAlmuerzo — …\nMerienda — …\nCena — …')
+                    "
                     [value]="editedPlan()?.mealSchedule ?? ''"
                   ></textarea>
                 </label>
                 <label
-                  >Notas e indicaciones
+                  >{{ language.text('Notas e indicaciones') }}
                   <textarea
                     name="guidance"
                     required
@@ -399,7 +458,7 @@
                   ></textarea>
                 </label>
                 <label
-                  >Alimentos recomendados
+                  >{{ language.text('Alimentos recomendados') }}
                   <textarea
                     name="allowedFoods"
                     maxlength="1000"
@@ -407,7 +466,7 @@
                   ></textarea>
                 </label>
                 <label
-                  >Alimentos a evitar
+                  >{{ language.text('Alimentos a evitar') }}
                   <textarea
                     name="restrictedFoods"
                     maxlength="1000"
@@ -416,7 +475,7 @@
                 </label>
                 <div class="form-grid">
                   <label
-                    >Inicio
+                    >{{ language.text('Inicio') }}
                     <input
                       name="startsOn"
                       type="date"
@@ -424,25 +483,26 @@
                       [value]="editedPlan()?.startsOn ?? today"
                   /></label>
                   <label
-                    >Fin <input name="endsOn" type="date" [value]="editedPlan()?.endsOn ?? ''"
+                    >{{ language.text('Fin') }}
+                    <input name="endsOn" type="date" [value]="editedPlan()?.endsOn ?? ''"
                   /></label>
                 </div>
                 <label
-                  >Estado
+                  >{{ language.text('Estado') }}
                   <select name="status" [value]="editedPlan()?.status ?? 'DRAFT'">
-                    <option value="DRAFT">Borrador</option>
-                    <option value="ACTIVE">Activo</option>
-                    <option value="ARCHIVED">Archivado</option>
+                    <option value="DRAFT">{{ language.text('Borrador') }}</option>
+                    <option value="ACTIVE">{{ language.text('Activo') }}</option>
+                    <option value="ARCHIVED">{{ language.text('Archivado') }}</option>
                   </select>
                 </label>
                 <div class="actions">
-                  <button class="action" type="submit">Guardar plan</button>
+                  <button class="action" type="submit">{{ language.text('Guardar plan') }}</button>
                   <button
                     class="action secondary"
                     type="button"
                     (click)="clearFeedback(); showNutritionForm.set(false)"
                   >
-                    Cancelar edición
+                    {{ language.text('Cancelar edición') }}
                   </button>
                 </div>
               </fieldset>
@@ -451,84 +511,95 @@
           <ul class="record-list">
             @for (plan of item.plans; track plan.id) {
               <li>
-                <strong>{{ plan.title }} · {{ nutritionLabels[plan.status] }}</strong>
+                <strong
+                  >{{ language.text(plan.title) }} ·
+                  {{ language.text(nutritionLabels[plan.status]) }}</strong
+                >
                 @if (plan.mealSchedule) {
-                  <p class="meal-schedule">{{ plan.mealSchedule }}</p>
+                  <p class="meal-schedule">{{ language.text(plan.mealSchedule) }}</p>
                 }
-                <p>{{ plan.guidance }}</p>
+                <p>{{ language.text(plan.guidance) }}</p>
                 @if (plan.nutritionistId === profile()?.id) {
                   <button
                     class="action secondary small"
                     [disabled]="operation.busy()"
                     (click)="editPlan(plan)"
                   >
-                    Editar plan
+                    {{ language.text('Editar plan') }}
                   </button>
                 }
               </li>
             } @empty {
-              <li>Sin planes asignados.</li>
+              <li>{{ language.text('Sin planes asignados.') }}</li>
             }
           </ul>
         }
       </section>
 
       <section class="card" aria-labelledby="staff-measurements-title">
-        <h2 id="staff-measurements-title">Historial antropométrico</h2>
+        <h2 id="staff-measurements-title">{{ language.text('Historial antropométrico') }}</h2>
         <form (submit)="addMeasurement($event)">
           <fieldset [disabled]="operation.busy()">
             <div class="form-grid">
               <label
-                >Fecha <input name="measuredOn" type="date" required [max]="today" [value]="today"
+                >{{ language.text('Fecha') }}
+                <input name="measuredOn" type="date" required [max]="today" [value]="today"
               /></label>
               <label
-                >Peso (kg)
+                >{{ language.text('Peso (kg)') }}
                 <input name="weightKg" type="number" required min="0.01" max="9999.99" step="0.01"
               /></label>
               <label
-                >Estatura (cm)
+                >{{ language.text('Estatura (cm)') }}
                 <input name="heightCm" type="number" required min="0.01" max="999.99" step="0.01"
               /></label>
               <label
-                >Musculatura (%)
+                >{{ language.text('Musculatura (%)') }}
                 <input name="musclePercent" type="number" min="0" max="100" step="0.01" />
               </label>
               <label
-                >Grasa corporal (%)
+                >{{ language.text('Grasa corporal (%)') }}
                 <input name="bodyFatPercent" type="number" min="0" max="100" step="0.01" />
               </label>
               <label
-                >Cintura (cm)
+                >{{ language.text('Cintura (cm)') }}
                 <input name="waistCm" type="number" min="0.01" max="999.99" step="0.01" />
               </label>
               <label
-                >Masa muscular (kg)
+                >{{ language.text('Masa muscular (kg)') }}
                 <input name="muscleMassKg" type="number" min="0.01" max="9999.99" step="0.01"
               /></label>
             </div>
-            <button class="action" type="submit">Registrar medición</button>
+            <button class="action" type="submit">{{ language.text('Registrar medición') }}</button>
           </fieldset>
         </form>
         <ul class="record-list">
           @for (record of item.measurements; track record.id) {
             <li>
-              {{ record.measuredOn }} · {{ record.weightKg }} kg · {{ record.heightCm }} cm
+              {{
+                language.text(
+                  '{0} · {1} kg · {2} cm',
+                  record.measuredOn,
+                  record.weightKg,
+                  record.heightCm
+                )
+              }}
               @let percent = musclePercent(record);
               @if (percent !== null) {
-                · Musculatura {{ percent }} %
+                {{ language.text('· Musculatura {0} %', percent) }}
               }
               @if (record.muscleMassKg !== null) {
-                · Masa muscular {{ record.muscleMassKg }} kg
+                {{ language.text('· Masa muscular {0} kg', record.muscleMassKg) }}
               }
               @if (record.bodyFatPercent !== null) {
-                · Grasa {{ record.bodyFatPercent }} %
+                {{ language.text('· Grasa {0} %', record.bodyFatPercent) }}
               }
               @if (record.waistCm !== null) {
-                · Cintura {{ record.waistCm }} cm
+                {{ language.text('· Cintura {0} cm', record.waistCm) }}
               }
             </li>
           } @empty {
-            <li>Sin mediciones registradas.</li>
+            <li>{{ language.text('Sin mediciones registradas.') }}</li>
           }
         </ul>
       </section>

@@ -1,22 +1,22 @@
 <section class="brand-content dashboard">
   <div class="page-heading">
-    <h1>Panel administrativo</h1>
+    <h1>{{ language.text('Panel administrativo') }}</h1>
     @if (profile(); as admin) {
-      <p>{{ admin.firstName }} {{ admin.lastName }} · Vida Fitness</p>
+      <p>{{ language.text('{0} {1} · Vida Fitness', admin.firstName, admin.lastName) }}</p>
     }
   </div>
 
   @if (loadOperation.busy()) {
-    <p role="status">Cargando el panel…</p>
+    <p role="status">{{ language.text('Cargando el panel…') }}</p>
   }
   <app-operation-feedback [operation]="loadOperation" />
   @if (!loadOperation.busy() && !profile()) {
-    <button class="action secondary" (click)="load()">Reintentar</button>
+    <button class="action secondary" (click)="load()">{{ language.text('Reintentar') }}</button>
   }
   <app-operation-feedback class="sticky-feedback" [operation]="operation" />
 
   @if (profile()) {
-    <nav class="module-nav" aria-label="Módulos de administración">
+    <nav class="module-nav" [attr.aria-label]="language.text('Módulos de administración')">
       @for (module of modules; track module.id) {
         <button
           type="button"
@@ -25,7 +25,7 @@
           [disabled]="operation.busy() || billingOperation.busy()"
           (click)="openModule(module.id)"
         >
-          {{ module.label }}
+          {{ language.text(module.label) }}
         </button>
       }
     </nav>
@@ -33,8 +33,14 @@
       @switch (activeModule()) {
         @case ('billing') {
           <section class="card" aria-labelledby="payments-title">
-            <h2 id="payments-title">Control de pagos</h2>
-            <p>El plazo mensual incluye del día 1 al 5 de cada mes, hora de Costa Rica.</p>
+            <h2 id="payments-title">{{ language.text('Control de pagos') }}</h2>
+            <p>
+              {{
+                language.text(
+                  'El plazo mensual incluye del día 1 al 5 de cada mes, hora de Costa Rica.'
+                )
+              }}
+            </p>
             <label class="check">
               <input
                 type="checkbox"
@@ -43,24 +49,24 @@
                 [disabled]="operation.busy() || billingOperation.busy()"
                 (change)="setOverdueFilter(overdue.checked)"
               />
-              Solo clientes morosos
+              {{ language.text('Solo clientes morosos') }}
             </label>
             <label
-              >Cliente
+              >{{ language.text('Cliente') }}
               <select
                 #client
                 [value]="selectedClient()"
                 [disabled]="billingOperation.busy() || operation.busy()"
                 (change)="selectClient(client.value)"
               >
-                <option value="0">Selecciona un cliente</option>
+                <option value="0">{{ language.text('Selecciona un cliente') }}</option>
                 @for (item of visibleClients(); track item.id) {
                   <option [value]="item.id">{{ item.firstName }} {{ item.lastName }}</option>
                 }
               </select>
             </label>
             @if (billingOperation.busy()) {
-              <p role="status">Cargando membresía…</p>
+              <p role="status">{{ language.text('Cargando membresía…') }}</p>
             }
             <app-operation-feedback [operation]="billingOperation" />
             @if (
@@ -69,27 +75,38 @@
               !billingOperation.busy() &&
               billingOperation.failed()
             ) {
-              <button class="action secondary" (click)="loadDetails()">Reintentar</button>
+              <button class="action secondary" (click)="loadDetails()">
+                {{ language.text('Reintentar') }}
+              </button>
             }
             @if (details(); as item) {
-              <p>{{ clientBranch() }} · {{ packageName(item.billing.packageId) }}</p>
-              <p>Fin del plazo mensual: {{ item.billing.gracePeriodEndsOn }}</p>
               <p>
-                <strong>{{ membershipLabels[item.billing.status] }}</strong> ·
-                {{ item.billing.restricted ? 'Cuenta restringida' : 'Cuenta habilitada' }}
+                {{ language.text(clientBranch()) }} ·
+                {{ language.text(packageName(item.billing.packageId)) }}
+              </p>
+              <p>
+                {{ language.text('Fin del plazo mensual: {0}', item.billing.gracePeriodEndsOn) }}
+              </p>
+              <p>
+                <strong>{{ language.text(membershipLabels[item.billing.status]) }}</strong> ·
+                {{
+                  language.text(
+                    item.billing.restricted ? 'Cuenta restringida' : 'Cuenta habilitada'
+                  )
+                }}
               </p>
               <ul class="record-list">
                 @for (payment of item.billing.payments; track payment.id) {
                   <li>
                     {{ payment.paidOn ?? payment.dueOn }} ·
-                    {{ formatAmount(payment.amountDue, payment.currencyCode) }} ·
-                    {{ paymentLabels[payment.status] }}
+                    {{ language.formatAmount(payment.amountDue, payment.currencyCode) }} ·
+                    {{ language.text(paymentLabels[payment.status]) }}
                     @if (payment.method; as method) {
-                      · {{ methodName(method) }}
+                      · {{ language.text(methodName(method)) }}
                     }
                   </li>
                 } @empty {
-                  <li>Sin pagos registrados.</li>
+                  <li>{{ language.text('Sin pagos registrados.') }}</li>
                 }
               </ul>
               <form (submit)="recordPayment($event)">
@@ -101,14 +118,16 @@
                   "
                 >
                   <label
-                    >Método de pago
+                    >{{ language.text('Método de pago') }}
                     <select name="method" required>
                       @for (method of paymentMethods; track method.value) {
-                        <option [value]="method.value">{{ method.label }}</option>
+                        <option [value]="method.value">{{ language.text(method.label) }}</option>
                       }
                     </select>
                   </label>
-                  <button class="action" type="submit">Registrar pago</button>
+                  <button class="action" type="submit">
+                    {{ language.text('Registrar pago') }}
+                  </button>
                 </fieldset>
               </form>
               <div class="actions">
@@ -122,7 +141,7 @@
                   "
                   (click)="setOverride('ENFORCED')"
                 >
-                  Bloquear cuenta
+                  {{ language.text('Bloquear cuenta') }}
                 </button>
                 <button
                   type="button"
@@ -134,7 +153,7 @@
                   "
                   (click)="setOverride('WAIVED')"
                 >
-                  Desbloquear cuenta
+                  {{ language.text('Desbloquear cuenta') }}
                 </button>
                 <button
                   type="button"
@@ -142,14 +161,14 @@
                   [disabled]="operation.busy() || item.billing.override === 'AUTOMATIC'"
                   (click)="setOverride('AUTOMATIC')"
                 >
-                  Volver a la regla mensual
+                  {{ language.text('Volver a la regla mensual') }}
                 </button>
               </div>
             }
           </section>
 
           <section class="card" aria-labelledby="create-client-title">
-            <h2 id="create-client-title">Registrar cliente</h2>
+            <h2 id="create-client-title">{{ language.text('Registrar cliente') }}</h2>
             <form (submit)="createClient($event)" (reset)="registrationFields.resetAge()">
               <fieldset [disabled]="operation.busy()">
                 <app-registration-fields
@@ -157,24 +176,36 @@
                   [branches]="branches()"
                   [packages]="packages()"
                 />
-                <button class="action" type="submit">Registrar cliente</button>
+                <button class="action" type="submit">
+                  {{ language.text('Registrar cliente') }}
+                </button>
               </fieldset>
             </form>
           </section>
         }
         @case ('requests') {
           <section class="card" aria-labelledby="review-title">
-            <h2 id="review-title">Solicitudes de cambio</h2>
+            <h2 id="review-title">{{ language.text('Solicitudes de cambio') }}</h2>
             <p role="status">
-              {{ pendingRequests() }}
-              {{ pendingRequests() === 1 ? 'solicitud pendiente' : 'solicitudes pendientes' }}
+              {{ language.text(pendingRequests()) }}
+              {{
+                language.text(
+                  pendingRequests() === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'
+                )
+              }}
             </p>
             <ul class="record-list">
               @for (request of requests(); track request.id) {
                 <li>
-                  <strong>{{ requestTitle(request) }} · {{ requestLabels[request.status] }}</strong>
-                  <p>{{ clientName(request.clientId) }} · {{ targetName(request) }}</p>
-                  <p>{{ request.details }}</p>
+                  <strong
+                    >{{ language.text(requestTitle(request)) }} ·
+                    {{ language.text(requestLabels[request.status]) }}</strong
+                  >
+                  <p>
+                    {{ language.text(clientName(request.clientId)) }} ·
+                    {{ language.text(targetName(request)) }}
+                  </p>
+                  <p>{{ language.text(request.details) }}</p>
                   @if (request.status === 'PENDING') {
                     <div class="actions">
                       <button
@@ -182,25 +213,25 @@
                         [disabled]="operation.busy()"
                         (click)="review(request.id, true)"
                       >
-                        Aprobar
+                        {{ language.text('Aprobar') }}
                       </button>
                       <button
                         class="action secondary small"
                         [disabled]="operation.busy()"
                         (click)="review(request.id, false)"
                       >
-                        Rechazar
+                        {{ language.text('Rechazar') }}
                       </button>
                     </div>
                   }
                 </li>
               } @empty {
-                <li>Sin solicitudes de cambio.</li>
+                <li>{{ language.text('Sin solicitudes de cambio.') }}</li>
               }
             </ul>
           </section>
           <section class="card" aria-labelledby="nutrition-admin-title">
-            <h2 id="nutrition-admin-title">Disponibilidad de nutrición</h2>
+            <h2 id="nutrition-admin-title">{{ language.text('Disponibilidad de nutrición') }}</h2>
             <label class="check">
               <input
                 #global
@@ -210,28 +241,31 @@
                 [disabled]="operation.busy() || billingOperation.busy()"
                 (change)="toggleGlobalNutrition(global.checked)"
               />
-              Activar para todo el gimnasio
+              {{ language.text('Activar para todo el gimnasio') }}
             </label>
             <p>
-              Los clientes siguen la configuración global hasta que se define una excepción
-              individual.
+              {{
+                language.text(
+                  'Los clientes siguen la configuración global hasta que se define una excepción individual.'
+                )
+              }}
             </p>
             <label
-              >Cliente
+              >{{ language.text('Cliente') }}
               <select
                 #nutritionClient
                 [value]="selectedClient()"
                 [disabled]="operation.busy() || billingOperation.busy()"
                 (change)="selectClient(nutritionClient.value)"
               >
-                <option value="0">Selecciona un cliente</option>
+                <option value="0">{{ language.text('Selecciona un cliente') }}</option>
                 @for (item of clients(); track item.id) {
                   <option [value]="item.id">{{ item.firstName }} {{ item.lastName }}</option>
                 }
               </select>
             </label>
             @if (billingOperation.busy()) {
-              <p role="status">Consultando acceso…</p>
+              <p role="status">{{ language.text('Consultando acceso…') }}</p>
             }
             <app-operation-feedback [operation]="billingOperation" />
             @if (details(); as item) {
@@ -244,13 +278,15 @@
                   [disabled]="operation.busy()"
                   (change)="setNutrition(individual.checked)"
                 />
-                Activar nutrición para este cliente
+                {{ language.text('Activar nutrición para este cliente') }}
               </label>
               <p>
                 {{
-                  item.nutrition.clientOverride === null
-                    ? 'Usa la configuración global'
-                    : 'Excepción individual activa'
+                  language.text(
+                    item.nutrition.clientOverride === null
+                      ? 'Usa la configuración global'
+                      : 'Excepción individual activa'
+                  )
                 }}
               </p>
               @if (item.nutrition.clientOverride !== null) {
@@ -260,7 +296,7 @@
                   [disabled]="operation.busy()"
                   (click)="setNutrition(null)"
                 >
-                  Usar configuración global
+                  {{ language.text('Usar configuración global') }}
                 </button>
               }
             }
@@ -268,36 +304,36 @@
         }
         @case ('reports') {
           <section class="card wide" aria-labelledby="reports-title">
-            <h2 id="reports-title">Reporte mensual</h2>
+            <h2 id="reports-title">{{ language.text('Reporte mensual') }}</h2>
             <form (submit)="loadReport($event)">
               <fieldset [disabled]="reportOperation.busy()">
                 <label
-                  >Mes
+                  >{{ language.text('Mes') }}
                   <input type="month" name="month" required [value]="month()" [max]="currentMonth"
                 /></label>
-                <button type="submit" class="action">Consultar</button>
+                <button type="submit" class="action">{{ language.text('Consultar') }}</button>
               </fieldset>
             </form>
             @if (reportOperation.busy()) {
-              <p role="status">Calculando métricas…</p>
+              <p role="status">{{ language.text('Calculando métricas…') }}</p>
             }
             <app-operation-feedback [operation]="reportOperation" />
             @if (report()) {
               <div class="metrics">
                 <section>
-                  <h3>Ingresos cobrados</h3>
+                  <h3>{{ language.text('Ingresos cobrados') }}</h3>
                   @for (row of incomeRows(); track row[0]) {
-                    <strong>{{ formatAmount(row[1], row[0]) }}</strong>
+                    <strong>{{ language.formatAmount(row[1], row[0]) }}</strong>
                   } @empty {
-                    <p>Sin pagos registrados en el mes.</p>
+                    <p>{{ language.text('Sin pagos registrados en el mes.') }}</p>
                   }
                 </section>
                 <section>
-                  <h3>Tasa de morosidad</h3>
-                  <strong>{{ overdueRate() }}</strong>
+                  <h3>{{ language.text('Tasa de morosidad') }}</h3>
+                  <strong>{{ language.text(overdueRate()) }}</strong>
                 </section>
                 <section>
-                  <h3>Clientes activos por sede</h3>
+                  <h3>{{ language.text('Clientes activos por sede') }}</h3>
                   @for (item of activeByBranch(); track item.branch.id) {
                     <p>
                       {{ item.branch.name }} <strong>{{ item.active }}</strong>
@@ -305,18 +341,22 @@
                   }
                 </section>
               </div>
-              <h3>Ocupación por horario</h3>
+              <h3>{{ language.text('Ocupación por horario') }}</h3>
               <p>
-                Reservas y asistencias del mes sobre los cupos estimados con el horario vigente.
+                {{
+                  language.text(
+                    'Reservas y asistencias del mes sobre los cupos estimados con el horario vigente.'
+                  )
+                }}
               </p>
               <label
-                >Sede
+                >{{ language.text('Sede') }}
                 <select
                   #reportLocation
                   [value]="reportBranch()"
                   (change)="reportBranch.set(+reportLocation.value)"
                 >
-                  <option value="0">Todas las sedes</option>
+                  <option value="0">{{ language.text('Todas las sedes') }}</option>
                   @for (branch of branches(); track branch.id) {
                     <option [value]="branch.id">{{ branch.name }}</option>
                   }
@@ -326,23 +366,23 @@
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Hora local</th>
-                      <th scope="col">Reservas</th>
-                      <th scope="col">Cupos</th>
-                      <th scope="col">Ocupación</th>
+                      <th scope="col">{{ language.text('Hora local') }}</th>
+                      <th scope="col">{{ language.text('Reservas') }}</th>
+                      <th scope="col">{{ language.text('Cupos') }}</th>
+                      <th scope="col">{{ language.text('Ocupación') }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     @for (row of occupancy(); track row[0]) {
                       <tr>
-                        <th scope="row">{{ row[0] }}</th>
+                        <th scope="row">{{ language.text(row[0]) }}</th>
                         <td>{{ row[1].booked }}</td>
                         <td>{{ row[1].capacity }}</td>
                         <td>{{ percentage(row[1].booked, row[1].capacity) }}</td>
                       </tr>
                     } @empty {
                       <tr>
-                        <td colspan="4">Sin horarios para la selección.</td>
+                        <td colspan="4">{{ language.text('Sin horarios para la selección.') }}</td>
                       </tr>
                     }
                   </tbody>
@@ -353,28 +393,30 @@
         }
         @case ('landing') {
           <section class="card" aria-labelledby="content-title">
-            <h2 id="content-title">Contenido de Vida Fitness</h2>
+            <h2 id="content-title">{{ language.text('Contenido de Vida Fitness') }}</h2>
             <form (submit)="saveLanding($event)">
               <fieldset [disabled]="operation.busy()">
                 @for (field of landingFields; track field.key) {
                   @if (field.key === 'hero_images') {
                     <fieldset class="slide-editor">
-                      <legend>Fotos del carrusel</legend>
+                      <legend>{{ language.text('Fotos del carrusel') }}</legend>
                       @for (slide of slideRows(); track slide; let index = $index) {
                         <div class="slide-row">
                           <div class="slide-preview">
                             @if (heroImageSource(slide.source); as source) {
                               <img
                                 [src]="source"
-                                [alt]="slide.description || 'Vista previa de la foto'"
+                                [alt]="
+                                  language.text(slide.description || 'Vista previa de la foto')
+                                "
                               />
                             } @else {
-                              <span>Sin imagen</span>
+                              <span>{{ language.text('Sin imagen') }}</span>
                             }
                           </div>
                           <div class="slide-fields">
                             <label
-                              >URL HTTPS o ruta de la foto {{ index + 1 }}
+                              >{{ language.text('URL HTTPS o ruta de la foto {0}', index + 1) }}
                               <input
                                 #sourceField
                                 required
@@ -383,7 +425,7 @@
                               />
                             </label>
                             <label
-                              >Texto alternativo (opcional)
+                              >{{ language.text('Texto alternativo (opcional)') }}
                               <input
                                 #altField
                                 [value]="slide.description"
@@ -397,7 +439,7 @@
                                 [disabled]="$first"
                                 (click)="moveSlide(index, -1)"
                               >
-                                Subir
+                                {{ language.text('Subir') }}
                               </button>
                               <button
                                 type="button"
@@ -405,26 +447,26 @@
                                 [disabled]="$last"
                                 (click)="moveSlide(index, 1)"
                               >
-                                Bajar
+                                {{ language.text('Bajar') }}
                               </button>
                               <button
                                 type="button"
                                 class="action small secondary"
                                 (click)="removeSlide(index)"
                               >
-                                Eliminar
+                                {{ language.text('Eliminar') }}
                               </button>
                             </div>
                           </div>
                         </div>
                       }
                       <button type="button" class="action" (click)="addSlide()">
-                        Agregar imagen
+                        {{ language.text('Agregar imagen') }}
                       </button>
                     </fieldset>
                   } @else {
                     <label
-                      >{{ field.label }}
+                      >{{ language.text(field.label) }}
                       @if (field.type) {
                         <input
                           [type]="field.type"
@@ -445,18 +487,20 @@
                     </label>
                   }
                 }
-                <button type="submit" class="action">Publicar contenido</button>
+                <button type="submit" class="action">
+                  {{ language.text('Publicar contenido') }}
+                </button>
               </fieldset>
             </form>
           </section>
           <section class="card" aria-labelledby="team-title">
-            <h2 id="team-title">Fichas del equipo</h2>
+            <h2 id="team-title">{{ language.text('Fichas del equipo') }}</h2>
             <form (submit)="saveTeam($event)">
               <fieldset [disabled]="operation.busy()">
                 @for (row of team(); track $index; let index = $index) {
                   <div class="edit-row team-fields">
                     <label
-                      >Nombre
+                      >{{ language.text('Nombre') }}
                       <input
                         #name
                         required
@@ -465,7 +509,7 @@
                         (input)="editTeam(index, 0, name.value)"
                     /></label>
                     <label
-                      >Puesto
+                      >{{ language.text('Puesto') }}
                       <input
                         #position
                         required
@@ -474,7 +518,7 @@
                         (input)="editTeam(index, 1, position.value)"
                     /></label>
                     <label
-                      >Descripción
+                      >{{ language.text('Descripción') }}
                       <input
                         #bio
                         required
@@ -488,7 +532,7 @@
                       class="action secondary small"
                       (click)="removeTeam(index)"
                     >
-                      Quitar ficha
+                      {{ language.text('Quitar ficha') }}
                     </button>
                   </div>
                 }
@@ -498,24 +542,27 @@
                     class="action secondary"
                     (click)="team.set([...team(), ['', '', '']])"
                   >
-                    Agregar ficha
+                    {{ language.text('Agregar ficha') }}
                   </button>
-                  <button type="submit" class="action">Publicar fichas</button>
+                  <button type="submit" class="action">
+                    {{ language.text('Publicar fichas') }}
+                  </button>
                 </div>
               </fieldset>
             </form>
           </section>
           <section class="card wide" aria-labelledby="packages-title">
-            <h2 id="packages-title">Paquetes de membresía</h2>
+            <h2 id="packages-title">{{ language.text('Paquetes de membresía') }}</h2>
             <div class="package-grid">
               @for (plan of packages(); track plan.id) {
                 <form class="edit-row" (submit)="savePackage($event, plan.id)">
                   <fieldset [disabled]="operation.busy()">
                     <label
-                      >Nombre <input name="name" required maxlength="100" [value]="plan.name"
+                      >{{ language.text('Nombre') }}
+                      <input name="name" required maxlength="100" [value]="plan.name"
                     /></label>
                     <label
-                      >Descripción
+                      >{{ language.text('Descripción') }}
                       <textarea
                         name="description"
                         required
@@ -525,7 +572,7 @@
                       ></textarea>
                     </label>
                     <label
-                      >Duración en días
+                      >{{ language.text('Duración en días') }}
                       <input
                         type="number"
                         name="durationDays"
@@ -535,7 +582,7 @@
                         [value]="plan.durationDays"
                     /></label>
                     <label
-                      >Precio en {{ plan.currencyCode }}
+                      >{{ language.text('Precio en {0}', plan.currencyCode) }}
                       <input
                         type="number"
                         name="price"
@@ -546,7 +593,9 @@
                         [value]="plan.price"
                       />
                     </label>
-                    <button type="submit" class="action secondary">Guardar paquete</button>
+                    <button type="submit" class="action secondary">
+                      {{ language.text('Guardar paquete') }}
+                    </button>
                   </fieldset>
                 </form>
               }
@@ -556,17 +605,23 @@
         }
         @case ('staff') {
           <section class="card" aria-labelledby="create-staff-title">
-            <h2 id="create-staff-title">Registrar personal</h2>
+            <h2 id="create-staff-title">{{ language.text('Registrar personal') }}</h2>
             <form (submit)="createStaff($event)">
               <fieldset [disabled]="operation.busy()">
                 <div class="form-grid">
-                  <label>Nombre <input name="firstName" required maxlength="80" /></label>
-                  <label>Apellidos <input name="lastName" required maxlength="100" /></label>
                   <label
-                    >Correo electrónico <input name="email" type="email" required maxlength="254"
+                    >{{ language.text('Nombre') }} <input name="firstName" required maxlength="80"
                   /></label>
                   <label
-                    >Contraseña
+                    >{{ language.text('Apellidos') }}
+                    <input name="lastName" required maxlength="100"
+                  /></label>
+                  <label
+                    >{{ language.text('Correo electrónico') }}
+                    <input name="email" type="email" required maxlength="254"
+                  /></label>
+                  <label
+                    >{{ language.text('Contraseña') }}
                     <input
                       name="password"
                       type="password"
@@ -575,13 +630,13 @@
                       minlength="12"
                       maxlength="72"
                     />
-                    <small>Al menos 12 caracteres y hasta 72 bytes.</small>
+                    <small>{{ language.text('Al menos 12 caracteres y hasta 72 bytes.') }}</small>
                   </label>
                   <label
-                    >Rol
+                    >{{ language.text('Rol') }}
                     <select name="role" required>
-                      <option value="TRAINER">Entrenador</option>
-                      <option value="NUTRITIONIST">Nutricionista</option>
+                      <option value="TRAINER">{{ language.text('Entrenador') }}</option>
+                      <option value="NUTRITIONIST">{{ language.text('Nutricionista') }}</option>
                     </select>
                   </label>
                 </div>
@@ -589,12 +644,14 @@
                   [ngTemplateOutlet]="staffBranches"
                   [ngTemplateOutletContext]="{ $implicit: [] }"
                 />
-                <button class="action" type="submit">Registrar personal</button>
+                <button class="action" type="submit">
+                  {{ language.text('Registrar personal') }}
+                </button>
               </fieldset>
             </form>
           </section>
           <section class="card wide" aria-labelledby="staff-title">
-            <h2 id="staff-title">Cuentas del personal</h2>
+            <h2 id="staff-title">{{ language.text('Cuentas del personal') }}</h2>
             <div class="management-grid">
               @for (person of staff(); track person.id) {
                 <form class="management-card" (submit)="saveStaff($event, person.id)">
@@ -603,16 +660,16 @@
                       <h3>{{ person.firstName }} {{ person.lastName }}</h3>
                       <p>
                         <strong>{{
-                          person.role === 'TRAINER' ? 'Entrenador' : 'Nutricionista'
+                          language.text(person.role === 'TRAINER' ? 'Entrenador' : 'Nutricionista')
                         }}</strong>
                       </p>
                       <p>{{ person.email }}</p>
                     </div>
                     <div class="assigned-branches">
-                      <strong>Sedes asignadas</strong>
+                      <strong>{{ language.text('Sedes asignadas') }}</strong>
                       <ul class="branch-tags">
                         @for (id of person.branchIds; track id) {
-                          <li>{{ branchLabel(id) }}</li>
+                          <li>{{ language.text(branchLabel(id)) }}</li>
                         }
                       </ul>
                     </div>
@@ -622,39 +679,44 @@
                     />
                     <label class="check">
                       <input name="enabled" type="checkbox" [checked]="person.enabled" />
-                      Cuenta activa
+                      {{ language.text('Cuenta activa') }}
                     </label>
-                    <button type="submit" class="action secondary">Guardar cambios</button>
+                    <button type="submit" class="action secondary">
+                      {{ language.text('Guardar cambios') }}
+                    </button>
                   </fieldset>
                 </form>
               } @empty {
-                <p>Sin cuentas del personal.</p>
+                <p>{{ language.text('Sin cuentas del personal.') }}</p>
               }
             </div>
           </section>
           <section class="card" aria-labelledby="staff-audit-title">
-            <h2 id="staff-audit-title">Asistencia del personal</h2>
+            <h2 id="staff-audit-title">{{ language.text('Asistencia del personal') }}</h2>
             <form (submit)="loadAttendance($event)">
               <fieldset [disabled]="attendanceOperation.busy()">
                 <div class="form-grid">
                   <label
-                    >Mes <input name="month" type="month" required [value]="attendanceMonth"
+                    >{{ language.text('Mes') }}
+                    <input name="month" type="month" required [value]="attendanceMonth"
                   /></label>
                   <label
-                    >Sede
+                    >{{ language.text('Sede') }}
                     <select name="branchId">
-                      <option value="">Todas las sedes</option>
+                      <option value="">{{ language.text('Todas las sedes') }}</option>
                       @for (branch of branches(); track branch.id) {
                         <option [value]="branch.id">{{ branch.name }}</option>
                       }
                     </select>
                   </label>
                 </div>
-                <button class="action secondary" type="submit">Consultar turnos</button>
+                <button class="action secondary" type="submit">
+                  {{ language.text('Consultar turnos') }}
+                </button>
               </fieldset>
             </form>
             @if (attendanceOperation.busy()) {
-              <p role="status">Consultando turnos…</p>
+              <p role="status">{{ language.text('Consultando turnos…') }}</p>
             }
             <app-operation-feedback [operation]="attendanceOperation" />
             @if (attendance(); as report) {
@@ -663,16 +725,32 @@
                   @let staff = staffName(shift.staffId);
                   @let branch = branchFor(shift.branchId);
                   <li>
-                    <strong>{{ staff }} · {{ branch?.name ?? 'Sede ' + shift.branchId }}</strong>
-                    <p>Entrada · {{ branchTimestamp(shift.checkedInAt, branch?.timeZone) }}</p>
+                    <strong
+                      >{{ staff }} ·
+                      {{
+                        language.text(branch?.name ?? language.text('Sede {0}', shift.branchId))
+                      }}</strong
+                    >
+                    <p>
+                      {{
+                        language.text(
+                          'Entrada · {0}',
+                          branchTimestamp(shift.checkedInAt, branch?.timeZone)
+                        )
+                      }}
+                    </p>
                     @if (shift.checkedOutAt; as checkout) {
-                      <p>Salida · {{ branchTimestamp(checkout, branch?.timeZone) }}</p>
+                      <p>
+                        {{
+                          language.text('Salida · {0}', branchTimestamp(checkout, branch?.timeZone))
+                        }}
+                      </p>
                     } @else {
-                      <p>Turno abierto</p>
+                      <p>{{ language.text('Turno abierto') }}</p>
                     }
                   </li>
                 } @empty {
-                  <li>Sin turnos para el mes y la sede seleccionados.</li>
+                  <li>{{ language.text('Sin turnos para el mes y la sede seleccionados.') }}</li>
                 }
               </ul>
             }
@@ -686,7 +764,7 @@
 
 <ng-template #staffBranches let-assigned>
   <fieldset class="branch-picker">
-    <legend>Sedes de trabajo</legend>
+    <legend>{{ language.text('Sedes de trabajo') }}</legend>
     <div class="branch-options">
       @for (branch of branches(); track branch.id) {
         <label class="check">
@@ -699,7 +777,7 @@
           {{ branch.name }}
         </label>
       } @empty {
-        <p>Registra una sede para asignarla al personal.</p>
+        <p>{{ language.text('Registra una sede para asignarla al personal.') }}</p>
       }
     </div>
   </fieldset>
@@ -707,7 +785,7 @@
 
 <ng-template #branchManagement>
   <section class="card wide" aria-labelledby="branches-title">
-    <h2 id="branches-title">Sedes, horarios y cierres</h2>
+    <h2 id="branches-title">{{ language.text('Sedes, horarios y cierres') }}</h2>
     <ul class="management-grid branch-grid">
       @for (branch of branches(); track branch.id) {
         <li class="management-card">
@@ -716,7 +794,9 @@
             <p>{{ branch.address }}</p>
           </div>
           <p class="branch-tag" [class.closed]="branch.exceptionallyClosed">
-            {{ branch.exceptionallyClosed ? 'Cierre excepcional' : 'Horario habitual' }}
+            {{
+              language.text(branch.exceptionallyClosed ? 'Cierre excepcional' : 'Horario habitual')
+            }}
           </p>
           <div class="actions">
             <button
@@ -725,7 +805,7 @@
               [disabled]="operation.busy()"
               (click)="operation.clear(); editBranch(branch)"
             >
-              Editar
+              {{ language.text('Editar') }}
             </button>
             <button
               type="button"
@@ -734,15 +814,17 @@
               (click)="setClosure(branch)"
             >
               {{
-                branch.exceptionallyClosed
-                  ? 'Quitar cierre excepcional'
-                  : 'Aplicar cierre excepcional'
+                language.text(
+                  branch.exceptionallyClosed
+                    ? 'Quitar cierre excepcional'
+                    : 'Aplicar cierre excepcional'
+                )
               }}
             </button>
           </div>
         </li>
       } @empty {
-        <li>Sin sedes registradas.</li>
+        <li>{{ language.text('Sin sedes registradas.') }}</li>
       }
     </ul>
     <button
@@ -751,24 +833,25 @@
       [disabled]="operation.busy() || branchEditor() === 'new'"
       (click)="operation.clear(); editBranch('new')"
     >
-      Agregar sede
+      {{ language.text('Agregar sede') }}
     </button>
     @if (branchEditor(); as editor) {
       @let branch = editor === 'new' ? undefined : editor;
       @for (key of [branch?.id ?? 0]; track key) {
         <form #branchForm class="edit-row" (submit)="saveBranch($event, branch?.id)">
           <fieldset [disabled]="operation.busy()">
-            <h3>{{ branch?.name ?? 'Nueva sede' }}</h3>
+            <h3>{{ language.text(branch?.name ?? 'Nueva sede') }}</h3>
             <div class="form-grid">
               <label
-                >Nombre <input name="name" required maxlength="100" [value]="branch?.name ?? ''"
+                >{{ language.text('Nombre') }}
+                <input name="name" required maxlength="100" [value]="branch?.name ?? ''"
               /></label>
               <label
-                >Dirección
+                >{{ language.text('Dirección') }}
                 <input name="address" required maxlength="240" [value]="branch?.address ?? ''"
               /></label>
               <label
-                >Teléfono
+                >{{ language.text('Teléfono') }}
                 <input
                   name="phone"
                   type="tel"
@@ -777,7 +860,7 @@
                   [value]="branch?.phone ?? ''"
               /></label>
               <label
-                >Zona horaria
+                >{{ language.text('Zona horaria') }}
                 <input
                   name="timeZone"
                   required
@@ -785,7 +868,7 @@
                   [value]="branch?.timeZone ?? 'America/Costa_Rica'"
               /></label>
               <label
-                >Enlace de Google Maps
+                >{{ language.text('Enlace de Google Maps') }}
                 <input
                   name="mapsUrl"
                   type="url"
@@ -794,7 +877,7 @@
                   [value]="branch?.mapsUrl ?? ''"
               /></label>
               <label
-                >Cupo por hora
+                >{{ language.text('Cupo por hora') }}
                 <input
                   name="slotCapacity"
                   type="number"
@@ -810,30 +893,30 @@
                 type="checkbox"
                 [checked]="branch?.exceptionallyClosed ?? false"
               />
-              Cierre excepcional</label
+              {{ language.text('Cierre excepcional') }}</label
             >
-            <h4>Turnos semanales</h4>
+            <h4>{{ language.text('Turnos semanales') }}</h4>
             @for (shift of schedules(); track $index; let index = $index) {
               <div class="schedule-row">
                 <label
-                  >Día
+                  >{{ language.text('Día') }}
                   <select name="day">
                     @for (day of weekdays; track day; let dayIndex = $index) {
                       <option
                         [value]="dayIndex + 1"
                         [selected]="shift.isoDayOfWeek === dayIndex + 1"
                       >
-                        {{ day }}
+                        {{ language.text(day) }}
                       </option>
                     }
                   </select>
                 </label>
                 <label
-                  >Apertura
+                  >{{ language.text('Apertura') }}
                   <input name="opensAt" type="time" step="1" required [value]="shift.opensAt"
                 /></label>
                 <label
-                  >Cierre
+                  >{{ language.text('Cierre') }}
                   <input name="closesAt" type="time" step="1" required [value]="shift.closesAt"
                 /></label>
                 <button
@@ -842,7 +925,7 @@
                   [disabled]="schedules().length === 1"
                   (click)="removeSchedule(index, branchForm)"
                 >
-                  Quitar turno
+                  {{ language.text('Quitar turno') }}
                 </button>
               </div>
             }
@@ -852,20 +935,20 @@
               [disabled]="schedules().length >= 56"
               (click)="addSchedule()"
             >
-              Agregar turno
+              {{ language.text('Agregar turno') }}
             </button>
             <div class="actions">
-              <button type="submit" class="action">Guardar sede</button>
+              <button type="submit" class="action">{{ language.text('Guardar sede') }}</button>
               <button
                 type="button"
                 class="action secondary"
                 (click)="operation.clear(); editBranch(null)"
               >
-                Cancelar
+                {{ language.text('Cancelar') }}
               </button>
               @if (branch) {
                 <button type="button" class="action warning" (click)="removeBranch(branch)">
-                  Eliminar sede
+                  {{ language.text('Eliminar sede') }}
                 </button>
               }
             </div>

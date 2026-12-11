@@ -1,3 +1,4 @@
+import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, inject, signal } from '@angular/core';
 import { branchTimestamp, today } from './core/dates';
@@ -26,6 +27,7 @@ import { SessionStore } from './core/session';
   templateUrl: './staff.html',
 })
 export class Staff {
+  protected readonly language = inject(TranslationService);
   private readonly api = inject(GymApi);
   protected readonly trainer = inject(SessionStore).role() === 'TRAINER';
   protected readonly profile = signal<Profile | null>(null);
@@ -94,7 +96,7 @@ export class Staff {
   protected branchName(id: number | null | undefined): string {
     return (
       this.branches().find((branch) => branch.id === id)?.name ??
-      (id ? `Sede ${id}` : 'Sin sede asignada')
+      (id ? this.language.text('Sede {0}', id) : 'Sin sede asignada')
     );
   }
 

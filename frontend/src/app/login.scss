@@ -23,7 +23,9 @@
   }
 
   .brand-logo {
-    padding: 0;
+    background: var(--vida-white);
+    padding: 0.25rem;
+    border-radius: 0.5rem;
   }
 }
 
@@ -48,7 +50,7 @@
   gap: 0.25rem;
   margin-bottom: 1.15rem;
   border-radius: 0.75rem;
-  background: var(--vida-off-white);
+  background: var(--surface);
 
   button {
     flex: 1;
@@ -62,8 +64,8 @@
   }
 
   button[aria-pressed='true'] {
-    color: var(--vida-white);
-    background: var(--vida-charcoal);
+    color: var(--brand-on-accent);
+    background: var(--brand-accent);
   }
 }
 
@@ -107,9 +109,6 @@
 
   button:hover:not(:disabled) {
     border-color: var(--vida-green);
-  }
-  button:last-child .demo-arrow {
-    color: #ff865e;
   }
   strong,
   small {

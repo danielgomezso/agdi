@@ -1,3 +1,4 @@
+import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -15,6 +16,7 @@ import { RegistrationFields } from './registration-fields';
   styleUrl: './login.scss',
 })
 export class Login {
+  protected readonly language = inject(TranslationService);
   private readonly api = inject(GymApi);
   private readonly view = inject(DestroyRef);
   private readonly sessions = inject(SessionStore);

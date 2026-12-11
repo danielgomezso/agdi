@@ -1,22 +1,25 @@
+import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { BranchStatus } from './core/branch-status';
 import { GymApi, Operation } from './core/gym-api';
-import { formatAmount, weekdays } from './core/labels';
+import { weekdays } from './core/labels';
 import { Branch, LandingContent, MembershipPackage } from './core/models';
 import { HeroCarousel } from './hero-carousel';
+import { SequenceReveal } from './sequence-reveal';
 import { ScrollSequence } from './scroll-sequence';
 
 @Component({
-  imports: [OperationFeedback, HeroCarousel, RouterLink, ScrollSequence],
+  imports: [OperationFeedback, HeroCarousel, RouterLink, ScrollSequence, SequenceReveal],
   providers: [BranchStatus],
   host: { class: 'brand-page vida-page landing-page' },
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
 export class Landing {
+  protected readonly language = inject(TranslationService);
   private readonly api = inject(GymApi);
   private readonly sanitizer = inject(DomSanitizer);
   protected readonly branchStatus = inject(BranchStatus);
@@ -25,7 +28,6 @@ export class Landing {
   protected readonly packages = signal<MembershipPackage[]>([]);
   protected readonly operation = new Operation();
   protected readonly weekdays = weekdays;
-  protected readonly formatAmount = formatAmount;
   protected readonly benefits = computed(() => this.cards(this.content()?.benefits));
   protected readonly team = computed(() => this.cards(this.content()?.story?.team));
   protected readonly locations = computed(() =>

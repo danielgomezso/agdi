@@ -1,3 +1,4 @@
+import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -13,7 +14,6 @@ import {
 } from './core/landing-design';
 import {
   coveredThisMonth,
-  formatAmount,
   membershipLabels,
   paymentLabels,
   paymentMethods,
@@ -88,6 +88,7 @@ function timeMinutes(value: string): number {
   styleUrl: './administration.scss',
 })
 export class Administration {
+  protected readonly language = inject(TranslationService);
   private readonly api = inject(GymApi);
   protected readonly modules = modules;
   protected readonly activeModule = signal<(typeof modules)[number]['id']>('billing');
@@ -194,7 +195,6 @@ export class Administration {
   protected readonly paymentLabels = paymentLabels;
   protected readonly requestTitle = requestTitle;
   protected readonly requestLabels = requestLabels;
-  protected readonly formatAmount = formatAmount;
   protected readonly coveredThisMonth = coveredThisMonth;
 
   constructor() {
@@ -281,7 +281,9 @@ export class Administration {
   }
 
   protected branchLabel(id: number): string {
-    return this.branches().find((branch) => branch.id === id)?.name ?? `Sede ${id}`;
+    return (
+      this.branches().find((branch) => branch.id === id)?.name ?? this.language.text('Sede {0}', id)
+    );
   }
 
   protected clientBranch(): string {
@@ -290,7 +292,9 @@ export class Administration {
   }
 
   protected packageName(id: number): string {
-    return this.packages().find((item) => item.id === id)?.name ?? `Paquete ${id}`;
+    return (
+      this.packages().find((item) => item.id === id)?.name ?? this.language.text('Paquete {0}', id)
+    );
   }
 
   protected methodName(method: PaymentMethod): string {
@@ -299,7 +303,7 @@ export class Administration {
 
   protected percentage(numerator: number, denominator: number): string {
     return denominator
-      ? (numerator / denominator).toLocaleString('es-CR', {
+      ? (numerator / denominator).toLocaleString(this.language.locale(), {
           style: 'percent',
           maximumFractionDigits: 1,
         })
@@ -472,7 +476,7 @@ export class Administration {
   }
 
   protected removeBranch(branch: Branch): void {
-    if (!window.confirm(`¿Eliminar la sede «${branch.name}»?`)) return;
+    if (!window.confirm(this.language.text('Eliminar la sede «{0}»?', branch.name))) return;
     void this.operation.run(async () => {
       await this.api.deleteBranch(branch.id);
       this.branches.update((items) => items.filter((item) => item.id !== branch.id));
@@ -513,7 +517,7 @@ export class Administration {
 
   protected staffName(id: number): string {
     const staff = this.attendance()?.totals.find((item) => item.staffId === id);
-    return staff ? `${staff.firstName} ${staff.lastName}` : `Personal ${id}`;
+    return staff ? `${staff.firstName} ${staff.lastName}` : this.language.text('Personal {0}', id);
   }
 
   protected branchFor(id: number): Branch | undefined {

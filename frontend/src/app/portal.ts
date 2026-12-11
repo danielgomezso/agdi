@@ -1,3 +1,4 @@
+import { TranslationService } from './core/translation.service';
 import { OperationFeedback } from './core/operation-feedback';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -7,7 +8,6 @@ import { addDays, branchClock, isoWeekday, today } from './core/dates';
 import { formData, person, readText } from './core/form-data';
 import { GymApi, Operation } from './core/gym-api';
 import {
-  formatAmount,
   membershipLabels,
   paymentLabels,
   requestLabels,
@@ -47,6 +47,7 @@ const portalViews = [
   styleUrl: './portal.scss',
 })
 export class Portal {
+  protected readonly language = inject(TranslationService);
   private readonly api = inject(GymApi);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   protected readonly views = portalViews;
@@ -142,7 +143,6 @@ export class Portal {
   protected readonly paymentLabels = paymentLabels;
   protected readonly requestLabels = requestLabels;
   protected readonly requestTitle = requestTitle;
-  protected readonly formatAmount = formatAmount;
   protected readonly latestBirthDate = addDays(this.today, -1);
 
   constructor() {
