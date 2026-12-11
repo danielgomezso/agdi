@@ -66,16 +66,12 @@ app-scroll-sequence {
 
   h2,
   .team-heading {
-    display: table;
-    padding: 0.4rem 0.8rem;
-    margin-inline-start: -0.25rem;
-    border-radius: 0.45rem;
-    background: var(--brand-card);
+    color: var(--vida-white);
     font-size: clamp(1.4rem, 3vw, 2.25rem);
-  }
-
-  .team-heading {
-    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.2;
+    -webkit-text-stroke: 0.08em var(--vida-charcoal);
+    paint-order: stroke fill;
   }
 }
 
