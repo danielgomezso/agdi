@@ -22,6 +22,7 @@ img {
   height: 100%;
   object-fit: cover;
   opacity: 0;
+  animation: hero-pan 9s ease-in-out infinite alternate paused;
   transition: opacity 700ms ease-in-out;
 
   &.active {
@@ -66,8 +67,18 @@ img {
   }
 }
 
+@keyframes hero-pan {
+  from {
+    transform: scale(1.04) translate(-1%, 0);
+  }
+  to {
+    transform: scale(1.15) translate(2%, -1.5%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   img {
     transition: none;
+    animation: none;
   }
 }

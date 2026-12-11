@@ -26,8 +26,8 @@ export function person(data: FormData): PersonInput {
 
 export function registration(data: FormData): Registration {
   const login = credentials(data);
-  if (!login.password.trim() || login.password.length < 12) {
-    throw new Error('Usa al menos 12 caracteres para la contraseña.');
+  if (!login.password.trim() || login.password.length < 8) {
+    throw new Error('Usa al menos 8 caracteres para la contraseña.');
   }
   return {
     ...person(data),

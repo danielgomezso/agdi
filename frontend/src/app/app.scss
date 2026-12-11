@@ -137,3 +137,16 @@ footer {
 :host:has(.login-page) footer:not(:has(button)) {
   display: none;
 }
+
+:host:has(.landing-page) {
+  .site-header,
+  footer {
+    background: #141414;
+    color: var(--vida-white);
+    border-color: #414141;
+  }
+
+  .register-link {
+    color: var(--vida-charcoal);
+  }
+}

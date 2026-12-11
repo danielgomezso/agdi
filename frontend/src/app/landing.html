@@ -128,7 +128,7 @@
             }}</span>
             <p>{{ branch.address }}</p>
             <a class="location-phone" [href]="'tel:' + branch.phone">
-              <span>Teléfono</span>
+              <span aria-hidden="true">☎</span>
               {{ branch.phone }}
             </a>
             <div class="schedule-card">
@@ -167,15 +167,42 @@
 
     <section class="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">Contacto</h2>
-      <div class="actions">
-        @if (page.contact?.email; as email) {
-          <a [href]="'mailto:' + email">{{ email }}</a>
-        }
-        @if (socialLink(page.contact?.instagramUrl, 'instagram.com'); as instagram) {
-          <a [href]="instagram" target="_blank" rel="noopener noreferrer">Instagram</a>
-        }
-        @if (socialLink(page.contact?.facebookUrl, 'facebook.com'); as facebook) {
-          <a [href]="facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <div class="contact-layout">
+        <div class="contact-links">
+          @if (page.contact?.email; as email) {
+            <a [href]="'mailto:' + email"><span aria-hidden="true">✉</span>{{ email }}</a>
+          }
+          @if (socialLink(page.contact?.instagramUrl, 'instagram.com'); as instagram) {
+            <a [href]="instagram" target="_blank" rel="noopener noreferrer"
+              ><span aria-hidden="true">◎</span>Instagram</a
+            >
+          }
+          @if (socialLink(page.contact?.facebookUrl, 'facebook.com'); as facebook) {
+            <a [href]="facebook" target="_blank" rel="noopener noreferrer"
+              ><span aria-hidden="true">f</span>Facebook</a
+            >
+          }
+          @for (location of locations(); track location.branch.id) {
+            <a [href]="'tel:' + location.branch.phone"
+              ><span aria-hidden="true">☎</span>{{ location.branch.name }} ·
+              {{ location.branch.phone }}</a
+            >
+          }
+        </div>
+        @if (locations()[0]; as location) {
+          <figure class="contact-map card">
+            <iframe
+              [src]="location.embed"
+              [title]="'Mapa de ' + location.branch.name"
+              loading="lazy"
+              allowfullscreen
+            ></iframe>
+            <figcaption>
+              <a [href]="location.link" target="_blank" rel="noopener noreferrer"
+                >{{ location.branch.name }} · Abrir en Google Maps</a
+              >
+            </figcaption>
+          </figure>
         }
       </div>
       @if (page.demoNotice) {

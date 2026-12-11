@@ -5,15 +5,8 @@
   align-items: start;
   padding-block: clamp(1.5rem, 5vw, 4rem);
 
-  &.with-demo {
-    width: min(100%, 75rem);
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  }
-
-  @media (max-width: 760px) {
-    &.with-demo {
-      grid-template-columns: 1fr;
-    }
+  &.registering {
+    width: min(100%, 64rem);
   }
 }
 
@@ -77,13 +70,14 @@
 .quick-access {
   color: var(--vida-white);
   background: var(--vida-charcoal);
-  border-top: 0.35rem solid var(--vida-green);
+  padding: 1rem;
+  border: 1px solid var(--brand-border);
 
   h2 {
-    margin: 0;
+    margin: 0 0 0.6rem;
+    font-size: 1rem;
   }
   h2 span {
-    display: block;
     color: var(--vida-green);
     font-size: 0.72em;
   }
@@ -94,6 +88,7 @@
 
 .demo-roles {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 0.5rem;
 
   button {

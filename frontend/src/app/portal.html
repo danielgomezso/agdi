@@ -1,10 +1,21 @@
 <section class="brand-content dashboard">
   <div class="page-heading">
+    @if (clientName(); as name) {
+      <h1>Hola, {{ name }}</h1>
+    }
     @if (profile(); as client) {
-      <h1>Hola, {{ client.firstName }}</h1>
       <p class="branch-name">{{ branchName(client.branchId) }}</p>
     }
   </div>
+  @if (billing()?.status === 'OVERDUE') {
+    <aside class="overdue-banner" role="alert">
+      <strong>Tu membresía tiene un pago pendiente</strong>
+      <p>
+        Acércate a tu sede más cercana para realizar el pago pendiente y recuperar el acceso
+        completo a reservas y ediciones.
+      </p>
+    </aside>
+  }
   @if (loadOperation.busy() && !profile()) {
     <p role="status">Cargando tu portal…</p>
   }

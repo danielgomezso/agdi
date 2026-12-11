@@ -1,7 +1,7 @@
 <section
   class="brand-content login-layout"
   aria-labelledby="login-title"
-  [class.with-demo]="useMock"
+  [class.registering]="registering()"
 >
   <a class="back-link" routerLink="/"> <span aria-hidden="true">←</span> Volver al inicio </a>
   <div class="login-card card">
@@ -71,10 +71,9 @@
     }
   </div>
 
-  @if (useMock) {
+  @if (useMock && !registering()) {
     <aside class="quick-access" aria-labelledby="demo-title">
       <h2 id="demo-title">Acceso rápido <span>(Modo Demo)</span></h2>
-      <p>Elige un perfil para entrar con un clic.</p>
       <div class="demo-roles">
         @for (demo of demos; track demo.id) {
           <button type="button" [disabled]="operation.busy()" (click)="quickLogin(demo.id)">

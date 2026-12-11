@@ -1,5 +1,6 @@
 :host {
-  --brand-alert: #93565b;
+  --brand-alert: #ef4444;
+  --vida-orange: var(--brand-alert);
   --brand-alert-surface: #f7eaeb;
 }
 
@@ -143,5 +144,21 @@
 
   &.muscle .bar span {
     background: var(--vida-charcoal);
+  }
+}
+
+.overdue-banner {
+  padding: 1rem 1.25rem;
+  border: 1px solid #ef4444;
+  border-inline-start-width: 0.35rem;
+  border-radius: 0.85rem;
+  background: var(--vida-charcoal);
+  color: var(--vida-white);
+
+  strong {
+    font-size: 1.1rem;
+  }
+  p {
+    margin: 0.35rem 0 0;
   }
 }

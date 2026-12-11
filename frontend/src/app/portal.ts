@@ -58,6 +58,7 @@ export class Portal {
   protected readonly loadOperation = new Operation();
   protected readonly saveOperation = new Operation();
   protected readonly slotsOperation = new Operation();
+  protected readonly clientName = signal('');
   protected readonly membershipFeedback = new Operation();
   protected readonly today = today();
   protected readonly bookingDate = signal(this.today);
@@ -159,17 +160,17 @@ export class Portal {
 
   protected async load(): Promise<void> {
     await this.loadOperation.run(async () => {
-      const [profile, billing, branches, packages, reservations, changes, nutrition, exercises] =
-        await Promise.all([
-          this.api.profile(),
-          this.api.billing(),
-          this.api.branches(),
-          this.api.packages(),
-          this.api.reservations(),
-          this.api.changeRequests(),
-          this.api.ownNutrition(),
-          this.api.exercises(),
-        ]);
+      const [profile, billing] = await Promise.all([this.api.profile(), this.api.billing()]);
+      this.billing.set(billing);
+      this.clientName.set(profile.firstName);
+      const [branches, packages, reservations, changes, nutrition, exercises] = await Promise.all([
+        this.api.branches(),
+        this.api.packages(),
+        this.api.reservations(),
+        this.api.changeRequests(),
+        this.api.ownNutrition(),
+        this.api.exercises(),
+      ]);
       const [routines, measurements, plans, personalRoutine, rules] = await Promise.all([
         this.api.routines(profile.id),
         this.api.measurements(profile.id),
@@ -177,12 +178,10 @@ export class Portal {
         this.api.personalRoutine(),
         this.api.trainingRules(),
       ]);
-      this.billing.set(billing);
-      if (billing.restricted) {
+      this.membershipFeedback.clear();
+      if (billing.restricted && billing.status !== 'OVERDUE') {
         this.membershipFeedback.showNotice(
-          billing.status === 'OVERDUE'
-            ? 'Tu membresía tiene un pago pendiente. Regulariza tu pago para volver a reservar cupos y editar tu rutina personal.'
-            : 'Tu cuenta tiene restricciones. Contacta a administración para revisar tu membresía.',
+          'Tu cuenta tiene restricciones. Contacta a administración para revisar tu membresía.',
           'warning',
         );
       }

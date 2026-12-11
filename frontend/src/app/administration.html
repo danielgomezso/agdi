@@ -357,32 +357,93 @@
             <form (submit)="saveLanding($event)">
               <fieldset [disabled]="operation.busy()">
                 @for (field of landingFields; track field.key) {
-                  <label
-                    >{{ field.label }}
-                    @if (field.key === 'hero_images') {
-                      <small
-                        >Una foto por línea: URL HTTPS o ruta local, seguida de | y una
-                        descripción.</small
-                      >
-                    }
-                    @if (field.type) {
-                      <input
-                        [type]="field.type"
-                        [name]="field.key"
-                        required
-                        maxlength="2000"
-                        [value]="landingEntries()[field.key] ?? ''"
-                      />
-                    } @else {
-                      <textarea
-                        [name]="field.key"
-                        [rows]="field.key === 'hero_images' ? 4 : 2"
-                        required
-                        maxlength="2000"
-                        [value]="landingEntries()[field.key] ?? ''"
-                      ></textarea>
-                    }
-                  </label>
+                  @if (field.key === 'hero_images') {
+                    <fieldset class="slide-editor">
+                      <legend>Fotos del carrusel</legend>
+                      @for (slide of slideRows(); track slide; let index = $index) {
+                        <div class="slide-row">
+                          <div class="slide-preview">
+                            @if (heroImageSource(slide.source); as source) {
+                              <img
+                                [src]="source"
+                                [alt]="slide.description || 'Vista previa de la foto'"
+                              />
+                            } @else {
+                              <span>Sin imagen</span>
+                            }
+                          </div>
+                          <div class="slide-fields">
+                            <label
+                              >URL HTTPS o ruta de la foto {{ index + 1 }}
+                              <input
+                                #sourceField
+                                required
+                                [value]="slide.source"
+                                (input)="slide.source = sourceField.value"
+                              />
+                            </label>
+                            <label
+                              >Texto alternativo (opcional)
+                              <input
+                                #altField
+                                [value]="slide.description"
+                                (input)="slide.description = altField.value"
+                              />
+                            </label>
+                            <div class="actions">
+                              <button
+                                type="button"
+                                class="action small secondary"
+                                [disabled]="$first"
+                                (click)="moveSlide(index, -1)"
+                              >
+                                Subir
+                              </button>
+                              <button
+                                type="button"
+                                class="action small secondary"
+                                [disabled]="$last"
+                                (click)="moveSlide(index, 1)"
+                              >
+                                Bajar
+                              </button>
+                              <button
+                                type="button"
+                                class="action small secondary"
+                                (click)="removeSlide(index)"
+                              >
+                                Eliminar
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      }
+                      <button type="button" class="action" (click)="addSlide()">
+                        Agregar imagen
+                      </button>
+                    </fieldset>
+                  } @else {
+                    <label
+                      >{{ field.label }}
+                      @if (field.type) {
+                        <input
+                          [type]="field.type"
+                          [name]="field.key"
+                          required
+                          maxlength="2000"
+                          [value]="landingEntries()[field.key] ?? ''"
+                        />
+                      } @else {
+                        <textarea
+                          [name]="field.key"
+                          rows="2"
+                          required
+                          maxlength="2000"
+                          [value]="landingEntries()[field.key] ?? ''"
+                        ></textarea>
+                      }
+                    </label>
+                  }
                 }
                 <button type="submit" class="action">Publicar contenido</button>
               </fieldset>
@@ -393,7 +454,7 @@
             <form (submit)="saveTeam($event)">
               <fieldset [disabled]="operation.busy()">
                 @for (row of team(); track $index; let index = $index) {
-                  <div class="edit-row">
+                  <div class="edit-row team-fields">
                     <label
                       >Nombre
                       <input

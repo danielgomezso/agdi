@@ -51,23 +51,22 @@ export function landingTheme(values?: LandingThemeValues | null): LandingTheme {
   return supportsVidaPalette(theme) ? theme : defaultLandingTheme;
 }
 
+export function heroImageSource(value: string): string | null {
+  const source = value.trim();
+  if (!source || /[|\r\n]/.test(source)) return null;
+  if (/^(?:brand|assets)\/[\w./-]+$/i.test(source) && !source.includes('..')) return source;
+  try {
+    const url = new URL(source);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function heroSlides(value: string) {
-  return value
-    .split(/\r?\n/)
-    .map((line) => {
-      const [source, description] = line.split('|').map((field) => field.trim());
-      if (description && /^(?:brand|assets)\/[\w./-]+$/i.test(source) && !source.includes('..')) {
-        return { source, description };
-      }
-      try {
-        const url = new URL(source);
-        if (description && url.protocol === 'https:' && !url.username && !url.password) {
-          return { source: url.href, description };
-        }
-      } catch {
-        return null;
-      }
-      return null;
-    })
-    .filter((slide) => slide !== null);
+  return value.split(/\r?\n/).flatMap((line) => {
+    const [path, ...description] = line.split('|');
+    const source = heroImageSource(path);
+    return source ? [{ source, description: description.join('|').trim() }] : [];
+  });
 }

@@ -26,6 +26,7 @@
         [src]="slide.source"
         [alt]="slide.description"
         [class.active]="active() === $index"
+        [style.animation-play-state]="active() === $index && playing() ? 'running' : 'paused'"
         [attr.aria-hidden]="active() !== $index"
         [attr.fetchpriority]="$first ? 'high' : 'low'"
         (error)="markUnavailable(slide.source)"

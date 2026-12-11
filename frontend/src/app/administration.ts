@@ -8,6 +8,7 @@ import {
   defaultHeroImages,
   defaultLandingTheme,
   heroSlides,
+  heroImageSource,
   landingTheme,
 } from './core/landing-design';
 import {
@@ -110,6 +111,8 @@ export class Administration {
   protected readonly landingFields: readonly { key: string; label: string; type?: string }[] =
     landingFields;
   protected readonly landingEntries = signal<Record<string, string>>({});
+  protected readonly slideRows = signal<{ source: string; description: string }[]>([]);
+  protected readonly heroImageSource = heroImageSource;
   protected readonly team = signal<string[][]>([]);
   protected readonly reportOperation = new Operation();
   protected readonly month = signal(today().slice(0, 7));
@@ -246,6 +249,7 @@ export class Administration {
         ...landingDesignDefaults,
         ...Object.fromEntries(entries.map(({ key, value }) => [key, value])),
       });
+      this.slideRows.set(heroSlides(this.landingEntries()['hero_images']));
       this.team.set(
         (this.landingEntries()['team'] ?? '')
           .split(/[;\n]/)
@@ -320,18 +324,37 @@ export class Administration {
     });
   }
 
+  protected addSlide(): void {
+    this.slideRows.update((rows) => [...rows, { source: '', description: '' }]);
+  }
+
+  protected removeSlide(index: number): void {
+    this.slideRows.update((rows) => rows.filter((_, position) => position !== index));
+  }
+
+  protected moveSlide(index: number, offset: number): void {
+    this.slideRows.update((rows) => {
+      const ordered = [...rows];
+      ordered.splice(index + offset, 0, ...ordered.splice(index, 1));
+      return ordered;
+    });
+  }
+
   protected saveLanding(event: SubmitEvent): void {
     const data = formData(event);
     const entries = Object.fromEntries(
       this.landingFields.map(({ key }) => [key, field(data, key)]),
     );
     void this.operation.run(async () => {
-      const slides = heroSlides(entries['hero_images']);
-      const lines = entries['hero_images'].split(/\r?\n/).filter((line) => line.trim());
-      if (slides.length < 2 || slides.length !== lines.length) {
-        throw new Error(
-          'Incluye al menos dos fotos con una dirección válida y una descripción por línea.',
-        );
+      const slides = this.slideRows();
+      if (slides.length < 2 || slides.some((slide) => !heroImageSource(slide.source))) {
+        throw new Error('Incluye al menos dos imágenes con una URL HTTPS o una ruta local válida.');
+      }
+      entries['hero_images'] = slides
+        .map((slide) => [slide.source.trim(), slide.description.trim()].filter(Boolean).join(' | '))
+        .join('\n');
+      if (entries['hero_images'].length > 2000) {
+        throw new Error('Las rutas y los textos del carrusel superan los 2000 caracteres.');
       }
       const theme = {
         accent: entries['theme_accent'],

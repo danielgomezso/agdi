@@ -259,11 +259,12 @@ export class DemoStore {
       input.firstName.trim() && input.lastName.trim(),
       'Completa el nombre y los apellidos.',
     );
+    const minimumLength = role === 'CLIENT' ? 8 : 12;
     requireDemo(
       input.password.trim() &&
-        input.password.length >= 12 &&
+        input.password.length >= minimumLength &&
         new TextEncoder().encode(input.password).length <= 72,
-      'Usa al menos 12 caracteres y hasta 72 bytes para la contraseña.',
+      `Usa al menos ${minimumLength} caracteres y hasta 72 bytes para la contraseña.`,
     );
     const salt = crypto.randomUUID();
     const hash = await hashPassword(input.password, salt);

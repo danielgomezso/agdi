@@ -84,7 +84,7 @@ class AuthService {
     void enableSeedAccount(String email, String password) {
         if (!password.isEmpty()) {
             accounts.findByEmailIgnoreCase(email).filter(account -> account.passwordHash == null)
-                    .ifPresent(account -> account.passwordHash = encodePassword(password));
+                    .ifPresent(account -> account.passwordHash = encodePassword(password, 12));
         }
     }
 
@@ -128,14 +128,14 @@ class AuthService {
         account.firstName = firstName.strip();
         account.lastName = lastName.strip();
         account.email = normalized;
-        account.passwordHash = encodePassword(password);
+        account.passwordHash = encodePassword(password, role == Role.CLIENT ? 8 : 12);
         account.enabled = true;
         return account;
     }
 
-    private String encodePassword(String password) {
-        if (password.length() < 12 || passwordLength(password) > 72 || password.isBlank()) {
-            throw ApiErrors.badRequest("Password must have at least 12 characters and at most 72 UTF-8 bytes");
+    private String encodePassword(String password, int minimumLength) {
+        if (password.length() < minimumLength || passwordLength(password) > 72 || password.isBlank()) {
+            throw ApiErrors.badRequest("Password must have at least " + minimumLength + " characters and at most 72 UTF-8 bytes");
         }
         return passwords.encode(password);
     }
